@@ -35,6 +35,7 @@ try{
   --border:rgba(198,211,229,.18); --border-strong:rgba(198,211,229,.42);
   --accent:#c9d6e8; --accent-strong:#e8eef6; --on-accent:#081426;
   --good:#34d399; --bad:#f87171; --warn:#fbbf24; --info:#7dd3fc;
+  --link:#ffa53d;
   --btn-bg:#ffffff; --btn-text:#081426; --btn-hover:#e8eef6;
   --input-bg:rgba(11,27,51,.55); --overlay:rgba(3,9,20,.72);
 }
@@ -45,6 +46,7 @@ try{
   --border:rgba(11,27,51,.14); --border-strong:rgba(11,27,51,.38);
   --accent:#1d4e79; --accent-strong:#0b2a4a; --on-accent:#ffffff;
   --good:#0d9668; --bad:#d92d20; --warn:#b54708; --info:#0277bd;
+  --link:#c2410c;
   --btn-bg:#0b2a4a; --btn-text:#ffffff; --btn-hover:#123a63;
   --input-bg:#ffffff; --overlay:rgba(11,27,51,.45);
 }
@@ -175,8 +177,16 @@ a{color:inherit}
 .section{margin-top:3rem}
 .section-title{margin-bottom:.75rem;display:flex;align-items:center;gap:.625rem;font-size:1.125rem;font-weight:600}
 .report-actions{margin-top:1.25rem;display:flex;flex-wrap:wrap;gap:.75rem}
-.pill-btn{display:inline-flex;align-items:center;gap:.5rem;border-radius:999px;border:1px solid var(--border-strong);padding:.5rem 1rem;font-size:.875rem;color:var(--dim);text-decoration:none;transition:color .25s,border-color .25s}
+.pill-btn{display:inline-flex;align-items:center;gap:.5rem;border-radius:999px;border:1px solid var(--border-strong);padding:.5rem 1rem;font-size:.875rem;color:var(--dim);text-decoration:none;transition:color .25s,border-color .25s,background .25s}
 .pill-btn:hover{color:var(--text);border-color:var(--accent-strong)}
+a.pill-btn{color:var(--link);border-color:color-mix(in srgb,var(--link) 60%,transparent);
+  background:color-mix(in srgb,var(--link) 12%,transparent);font-weight:600}
+a.pill-btn:hover{color:var(--link);border-color:var(--link);
+  background:color-mix(in srgb,var(--link) 22%,transparent)}
+.ext-link{color:var(--link);font-weight:600;text-decoration:underline;
+  text-decoration-thickness:2px;text-underline-offset:3px;overflow-wrap:anywhere}
+.ext-link:hover{text-decoration-thickness:3px}
+.ext-link svg{vertical-align:-2px;margin-inline-start:.25rem}
 .bar-row{display:flex;align-items:center;gap:.875rem;border-bottom:1px solid var(--border);padding:.75rem 0}
 .bar-row .blabel{width:7rem;flex-shrink:0;font-weight:500}
 @media(min-width:640px){.bar-row .blabel{width:9rem}}
@@ -199,10 +209,18 @@ a{color:inherit}
 .year-pill{border-radius:999px;border:1px solid var(--border-strong);padding:.125rem .625rem;font-size:.875rem;color:var(--dim)}
 .breach-detail{margin-top:.25rem;line-height:1.85;color:var(--dim);overflow-wrap:anywhere}
 .breach-detail .faint{color:var(--faint)}
-.open-btn{display:inline-flex;flex-shrink:0;align-items:center;gap:.375rem;border-radius:999px;border:1px solid var(--border-strong);padding:.5rem .875rem;font-size:.875rem;font-weight:600;color:var(--accent-strong);text-decoration:none;transition:color .25s,border-color .25s;min-height:2.25rem}
-.open-btn:hover{color:var(--text);border-color:var(--accent-strong)}
-.show-more{margin-top:1.25rem;display:inline-flex;align-items:center;gap:.375rem;font-weight:500;color:var(--accent);padding:.5rem 0}
-.show-more:hover{color:var(--text)}
+.open-btn{display:inline-flex;flex-shrink:0;align-items:center;gap:.375rem;border-radius:999px;
+  border:1.5px solid color-mix(in srgb,var(--link) 65%,transparent);
+  background:color-mix(in srgb,var(--link) 13%,transparent);
+  padding:.5rem .875rem;font-size:.9375rem;font-weight:700;color:var(--link);
+  text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;
+  transition:background .25s,border-color .25s;min-height:2.5rem;overflow-wrap:anywhere}
+.open-btn:hover{color:var(--link);border-color:var(--link);
+  background:color-mix(in srgb,var(--link) 24%,transparent)}
+button.open-btn{color:var(--dim);border-color:var(--border-strong);background:none;text-decoration:none}
+button.open-btn:hover{color:var(--text);border-color:var(--accent-strong);background:none}
+.show-more{margin-top:1.25rem;display:inline-flex;align-items:center;gap:.375rem;font-weight:600;color:var(--link);padding:.5rem 0;text-decoration:underline;text-underline-offset:3px}
+.show-more:hover{color:var(--link)}
 .advice{list-style:none}
 .advice li{display:flex;align-items:center;gap:.875rem;border-bottom:1px solid var(--border);padding:.875rem 0;line-height:2}
 .advice .num{flex-shrink:0;font-size:.875rem;font-weight:700;color:var(--faint)}
@@ -230,9 +248,15 @@ a{color:inherit}
 .site-list{list-style:none}
 .site-row{border-bottom:1px solid var(--border)}
 .site-link{display:flex;align-items:center;gap:.875rem;padding:.875rem 0;text-decoration:none}
-.site-link:hover .site-name{color:var(--accent-strong)}
+.site-link:hover .site-name{color:var(--link)}
 .site-main{min-width:0;flex:1}
 .site-name{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.site-url{display:block;margin-top:.125rem;font-size:.875rem;font-weight:600;color:var(--link);
+  text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-url{display:block;margin-top:.25rem;font-size:.875rem}
+.status-row .s-sub a{color:var(--link);font-weight:600;text-decoration:underline;
+  text-decoration-thickness:2px;text-underline-offset:3px}
 .site-cat{display:flex;align-items:center;gap:.375rem;font-size:.875rem;color:var(--faint)}
 .empty{display:flex;flex-direction:column;align-items:center;gap:.75rem;padding:3rem 0;text-align:center;color:var(--dim)}
 .two-col{display:grid;grid-template-columns:1fr;column-gap:3rem}
@@ -255,6 +279,14 @@ footer .foot-brand{margin-top:.5rem;display:flex;align-items:center;justify-cont
 @keyframes pop{0%{opacity:0;transform:scale(.35)}60%{opacity:1;transform:scale(1.14)}100%{opacity:1;transform:scale(1)}}
 .tab-in{animation:tab-in .45s cubic-bezier(.22,.9,.3,1) both}
 @keyframes tab-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:560px){
+  .guide-row{flex-wrap:wrap}
+  .guide-row .g-main{flex:1 1 11rem}
+  .guide-row .open-btn{margin-inline-start:3.625rem}
+  .status-row{flex-wrap:wrap}
+  .status-row .s-main{flex:1 1 11rem}
+  .breach-main{flex:1 1 11rem}
+}
 @media(max-width:480px){
   .counter{padding:1rem .75rem}
   .counter-head .lbl{font-size:.9375rem}
@@ -428,7 +460,15 @@ html[dir="ltr"] .back-btn svg{transform:scaleX(-1)}
 #main-check{margin-top:1.75rem}
 .view-in{animation:tab-in .45s cubic-bezier(.22,.9,.3,1) both}
 @media(prefers-reduced-motion:reduce){.svc-btn,.svc-btn .icon-disc{transition:none}.view-in{animation:none}}
-
+@media(max-width:560px){
+  .guide-row{flex-wrap:wrap}
+  .guide-row .g-main{flex:1 1 11rem}
+  .guide-row .open-btn{margin-inline-start:3.625rem}
+  .status-row{flex-wrap:wrap}
+  .status-row .s-main{flex:1 1 11rem}
+  .breach{flex-wrap:wrap}
+  .breach-main{flex:1 1 11rem}
+}
 </style>
 </head>
 <body>
@@ -474,6 +514,17 @@ html[dir="ltr"] .back-btn svg{transform:scaleX(-1)}
 
   <footer>
     <p id="sources-line"></p>
+    <p style="margin-top:.75rem;display:flex;flex-wrap:wrap;gap:.5rem 1.25rem;justify-content:center">
+      <a class="ext-link" href="https://xposedornot.com/" target="_blank" rel="noreferrer">XposedOrNot</a>
+      <a class="ext-link" href="https://haveibeenpwned.com/" target="_blank" rel="noreferrer">Have I Been Pwned</a>
+      <a class="ext-link" href="https://openphish.com/" target="_blank" rel="noreferrer">OpenPhish</a>
+      <a class="ext-link" href="https://www.spamhaus.org/" target="_blank" rel="noreferrer">Spamhaus</a>
+      <a class="ext-link" href="https://lookup.icann.org/" target="_blank" rel="noreferrer">ICANN</a>
+      <a class="ext-link" href="https://www.surbl.org/" target="_blank" rel="noreferrer">SURBL</a>
+      <a class="ext-link" href="https://tranco-list.eu/" target="_blank" rel="noreferrer">Tranco</a>
+      <a class="ext-link" href="https://unshorten.me/" target="_blank" rel="noreferrer">unshorten.me</a>
+      <a class="ext-link" href="https://dns.google/" target="_blank" rel="noreferrer">Google DNS</a>
+    </p>
     <p class="foot-brand"><span data-icon="shield-check" data-size="16"></span><span id="foot-brand-text">افحص بياناتك أنت فقط، أو بيانات من أذن لك · تحقّق</span></p>
   </footer>
   </div><!-- /home-view -->
@@ -646,6 +697,24 @@ function esc(s){
   return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
     return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
   });
+}
+/* every site/entity/source in a result carries its direct link in --link orange */
+function extLink(url, label){
+  return '<a class="ext-link" href="'+esc(url)+'" target="_blank" rel="noreferrer">'
+    + esc(label) + icon("external", 14) + '</a>';
+}
+function domainLink(domain){
+  var d = String(domain || "").trim().toLowerCase()
+    .replace(/^https?:\/\//,"").replace(/\/.*$/,"");
+  if(!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d)) return esc(domain || "");
+  return '<span class="ltr mono">' + extLink("https://"+d, d) + '</span>';
+}
+function sourceLinks(items){
+  if(!items || !items.length) return "";
+  return '<div class="report-actions">' + items.map(function(it){
+    return '<a class="pill-btn" href="'+esc(it.url)+'" target="_blank" rel="noreferrer">'
+      + icon(it.icon || "external", 16) + '<span>'+esc(it.label)+'</span>' + icon("external", 14) + '</a>';
+  }).join("") + '</div>';
 }
 function fmtNum(n){ return n == null ? "—" : Number(n).toLocaleString("en-US"); }
 function fmtDate(iso){
@@ -924,7 +993,7 @@ function checkEmail(raw){
     var counts = {};
     breaches.forEach(function(b){ b.exposedData.forEach(function(t){ counts[t] = (counts[t]||0)+1; }); });
     var exposedCounts = Object.keys(counts).map(function(t){ return {type:t,count:counts[t]}; })
-      .sort(function(a,b){ return b.count-a.count; }).slice(0,14);
+      .sort(function(a,b){ return b.count-a.count; });
     var riskScore = null, passwordStrength = null;
     if(analyticsRes && analyticsRes.status === 200 && analyticsRes.data){
       var metrics = analyticsRes.data.BreachMetrics || {};
@@ -957,9 +1026,9 @@ function checkEmail(raw){
 function breachLink(b){
   var d = String(b.domain || "").trim().toLowerCase()
     .replace(/^https?:\/\//,"").replace(/\/.*$/,"");
-  if(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d)) return {url:"https://"+d, label:"فتح الموقع"};
-  return {url:"https://www.google.com/search?q="+encodeURIComponent(b.name+" official site"),
-          label:"البحث عن الخدمة"};
+  if(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d)) return {url:"https://"+d, label:"فتح موقع الخدمة", text:d};
+  return {url:"https://www.google.com/search?q="+encodeURIComponent(b.name+" data breach"),
+          label:"بحث عن هذا التسريب", text:"بحث عن هذا التسريب"};
 }
 function renderEmail(r){
   var risk = r.riskScore;
@@ -1011,7 +1080,7 @@ function renderEmail(r){
         status:r.mxFound?"good":"warn",statusWord:r.mxFound?"يعمل":"غير موجود",
         color:r.mxFound?"var(--good)":"var(--warn)",
         value:r.mxFound?"يستقبل رسائل":"لا سجل استقبال"})
-    + factRow({icon:"database",label:"مصدر البيانات",value:"XposedOrNot"})
+    + factRow({icon:"database",label:"مصدر البيانات",value:extLink("https://xposedornot.com/","XposedOrNot")})
     + '</div>', 360);
   html += reportActions(reportText, "email-security-report.txt");
 
@@ -1046,12 +1115,9 @@ function renderEmail(r){
   }
 
   if(r.found){
-    html += '<div class="section">' + sectionTitle("database-zap","التسريبات — "+r.totalBreaches)
-      + '<div id="breach-list"></div>'
-      + (r.breaches.length > 12
-          ? '<button type="button" class="show-more" id="breach-toggle" aria-expanded="false"><span>عرض كل التسريبات ('+r.breaches.length+')</span>'+icon("chevron-down",17)+'</button>'
-          : "")
-      + '</div>';
+    html += '<div class="section">' + sectionTitle("database-zap","كل التسريبات — وين ظهر بريدك بالضبط ("+r.totalBreaches+")")
+      + '<p class="tf-hint" style="margin-bottom:.5rem">كل موقع/خدمة ظهر فيها بريدك من المصدر، بدون اختصار. الرابط البرتقالي يفتح موقع الخدمة نفسها مباشرة.</p>'
+      + '<div id="breach-list"></div></div>';
   }
 
   var steps = [];
@@ -1074,10 +1140,8 @@ function renderEmail(r){
   return {html:html, after:function(root){
     if(!r.found) return;
     var list = root.querySelector("#breach-list");
-    var toggle = root.querySelector("#breach-toggle");
-    var showAll = false;
     function draw(){
-      var shown = showAll ? r.breaches : r.breaches.slice(0,12);
+      var shown = r.breaches;
       list.innerHTML = shown.map(function(b,i){
         var link = breachLink(b);
         return reveal('<div class="breach">'
@@ -1090,18 +1154,13 @@ function renderEmail(r){
           +'</div><p class="breach-detail">'
           +(b.exposedData.length?esc(b.exposedData.map(exposedAr).join("، ")):"تفاصيل البيانات غير متاحة لهذا التسريب")
           +(b.exposedRecords!=null?' <span class="faint">· <span class="mono">'+fmtNum(b.exposedRecords)+'</span> حساب مسرّب</span>':"")
-          +(b.domain?' <span class="faint ltr mono" style="font-size:.875rem">· '+esc(b.domain)+'</span>':"")
+          +(!b.domain?' <span class="faint">· قائمة مجمّعة من تسريبات كثيرة، لا موقع رسمي واحد لها؛ الرابط بحث عنها</span>':"")
           +'</p></div>'
-          +'<a class="open-btn" href="'+esc(link.url)+'" target="_blank" rel="noreferrer" aria-label="'+esc(link.label)+' — '+esc(b.name)+'">'
-          +esc(link.label)+icon("external",15)+'</a></div>', Math.min(i*55,440));
+          +'<a class="open-btn ltr mono" href="'+esc(link.url)+'" target="_blank" rel="noreferrer" aria-label="'+esc(link.label)+' — '+esc(b.name)+'">'
+          +esc(link.text)+icon("external",15)+'</a></div>', Math.min(i*55,440));
       }).join("");
-      if(toggle){
-        toggle.setAttribute("aria-expanded", showAll ? "true" : "false");
-        toggle.querySelector("span").textContent = showAll ? "عرض أقل" : "عرض كل التسريبات ("+r.breaches.length+")";
-      }
     }
     draw();
-    if(toggle) toggle.addEventListener("click", function(){ showAll = !showAll; draw(); });
   }};
 }
 /* ================= username check across platforms =================
@@ -1464,7 +1523,7 @@ function renderUsername(r){
     +'<input id="user-search" type="text" aria-label="ابحث في المواقع" placeholder="ابحث عن موقع…" autocomplete="off" /></div>'
     + '<div id="user-list"></div></div>';
   return {html:html, after:function(root){
-    var filter = "found", query = "";
+    var filter = "all", query = "";
     var filtersEl = root.querySelector("#user-filters");
     var listEl = root.querySelector("#user-list");
     var searchEl = root.querySelector("#user-search");
@@ -1472,7 +1531,7 @@ function renderUsername(r){
       ["found","الموجودة ("+r.foundCount+")","check-circle","var(--good)"],
       ["uncertain","غير المؤكدة ("+r.uncertainCount+")","help-circle","var(--warn)"],
       ["not_found","غير الموجودة ("+r.notFoundCount+")","x-circle","var(--faint)"],
-      ["all","الكل","layout-grid","var(--accent)"]
+      ["all","الكل ("+r.totalSites+")","layout-grid","var(--accent)"]
     ];
     function drawFilters(){
       filtersEl.innerHTML = defs.map(function(d){
@@ -1498,9 +1557,10 @@ function renderUsername(r){
           '<a class="site-link" href="'+esc(s.url)+'" target="_blank" rel="noreferrer" aria-label="فتح حساب '+esc(s.name)+' — '+m.word+'">'
           +disc(m.icon,m.color,42,22)
           +'<span class="site-main"><span class="site-name ltr">'+esc(s.name)+'</span>'
+          +'<span class="site-url ltr mono">'+esc(s.url.replace(/^https?:\/\//,""))+'</span>'
           +'<span class="site-cat">'+icon(CAT_ICON[s.cat]||"globe",14)+esc(CAT_AR[s.cat]||s.cat)+'</span></span>'
           +chip(m.word,m.icon,m.color)
-          +'<span style="color:var(--faint);display:inline-flex">'+icon("external",16)+'</span></a>',
+          +'<span style="color:var(--link);display:inline-flex">'+icon("external",18)+'</span></a>',
           Math.min(i*40,400))+'</li>';
       }).join("") + '</ul>';
     }
@@ -1690,7 +1750,7 @@ function checkWebsite(raw){
     /* dns */
     if(dnsOk){
       signal("سجلات DNS","server","good",
-        "النطاق يشير إلى خادم فعلي (" + aRecs.concat(aaaaRecs).slice(0,3).join("، ") + ").",0);
+        "النطاق يشير إلى خادم فعلي (" + aRecs.concat(aaaaRecs).join("، ") + ").",0);
     } else {
       signal("سجلات DNS","server","bad",
         "النطاق لا يشير إلى أي خادم. موقع لا يعمل فعلياً أو نطاق وهمي.",-30);
@@ -1809,7 +1869,7 @@ function renderWebsite(r){
   html += reveal('<p class="result-kicker">'+icon("globe",16)+'نتيجة فحص موقع</p>',0);
   html += verdictBanner({
     icon:vIcon, color:vColor, pulse:verdict==="خطير", chipWord:verdict,
-    headline:'<span class="ltr" style="display:block;text-align:left">'+esc(r.domain)+'</span>',
+    headline:'<span class="ltr" style="display:block;text-align:left">'+extLink("https://"+r.domain, r.domain)+'</span>',
     sub: verdict==="آمن"
       ? "المؤشرات مطمئنة. يبقى التأكد من كتابة النطاق حرفاً بحرف قبل إدخال بيانات دفع."
       : verdict==="مشبوه"
@@ -1860,7 +1920,9 @@ function renderWebsite(r){
     + sectionTitle("globe","بيانات النطاق")
     + factRow({icon:"calendar-days",label:"تاريخ التسجيل",value:fmtDate(r.registeredAt)})
     + factRow({icon:"calendar-x",label:"تاريخ الانتهاء",value:fmtDate(r.expiresAt)})
-    + factRow({icon:"building",label:"شركة التسجيل",value:'<span class="ltr">'+esc(r.registrar||"غير معروفة")+'</span>'})
+    + factRow({icon:"building",label:"شركة التسجيل",value:r.registrar
+        ? extLink("https://www.google.com/search?q="+encodeURIComponent(r.registrar+" official site"), r.registrar)
+        : "غير معروفة"})
     + '<a class="pill-btn" style="margin-top:1rem" href="https://lookup.icann.org/rdap/domain/'+encodeURIComponent(r.domain)+'" target="_blank" rel="noreferrer">'
     + icon("history",17)+'<span>بيانات النطاق الرسمية في ICANN</span>'+icon("external",15)+'</a>'
     + '</div><div style="margin-top:2.5rem" class="dns-col">'
@@ -1874,6 +1936,14 @@ function renderWebsite(r){
         color:(r.dns.spf&&r.dns.dmarc)?"var(--good)":"var(--warn)",
         value:"SPF "+(r.dns.spf?"موجود":"غير موجود")+" · DMARC "+(r.dns.dmarc?"موجود":"غير موجود")})
     + '</div></div>';
+  html += '<div class="section">' + sectionTitle("database","مصادر هذا الفحص")
+    + sourceLinks([
+      {label:"OpenPhish — بلاغات التصيّد", url:"https://openphish.com/", icon:"flag"},
+      {label:"SURBL — قوائم الحظر", url:"https://www.surbl.org/", icon:"ban"},
+      {label:"Spamhaus — قوائم الحظر", url:"https://www.spamhaus.org/", icon:"ban"},
+      {label:"Tranco — ترتيب الشعبية", url:"https://tranco-list.eu/", icon:"users"},
+      {label:"ICANN — بيانات النطاق", url:"https://lookup.icann.org/rdap/domain/"+encodeURIComponent(r.domain), icon:"history"}
+    ]) + '</div>';
   return {html:html, after:function(){}};
 }
 /* ================= main app ================= */
@@ -2530,7 +2600,7 @@ function analyzeLink(raw){
 }
 function extractUrls(text){
   var m = String(text || "").match(/https?:\/\/[^\s<>"']+|(?:www\.)?[a-z0-9-]+\.[a-z]{2,}(?:\/[^\s<>"']*)?/gi);
-  return m ? m.slice(0, 5) : [];
+  return m ? m : [];
 }
 var SCAM_PATTERNS = [
   {re:/رمز التحقق|رمز التأكيد|كود التحقق|otp|one[- ]time|verification code/i, w:30, icon:"key", label:"طلب رمز تحقق", detail:"لا جهة رسمية تطلب رمز التحقق منك أبداً؛ من يطلبه يريد دخول حسابك."},
@@ -2546,6 +2616,21 @@ var SCAM_PATTERNS = [
   {re:/تحديث بيانات|تحديث معلومات|تأكيد هويتك|verify your (account|identity)|update your (details|information)/i, w:18, icon:"user-search", label:"طلب تحديث بيانات", detail:"روابط «تحديث البيانات» هي أشهر صفحات سرقة الحسابات."},
   {re:/شحنتك|طردك|رسوم جمركية|delivery (failed|fee)|package (held|waiting)/i, w:15, icon:"shopping", label:"ادعاء شحنة عالقة", detail:"رسائل الشحنات الوهمية تطلب رسوماً صغيرة لسرقة بيانات البطاقة."}
 ];
+function urlsListHtml(urls, title){
+  if(!urls || !urls.length) return "";
+  var html = '<div class="section">' + sectionTitle("link", title + " (" + urls.length + ")")
+    + '<p class="tf-hint" style="margin-bottom:.5rem">كل رابط وجدنا فيه بدون اختصار. لا تفتح أي رابط مشبوه؛ الرابط البرتقالي للتحقق عند الحاجة فقط.</p>';
+  urls.forEach(function(u, i){
+    var a = analyzeLink(u);
+    var href = /^https?:\/\//i.test(u) ? u : "https://" + u;
+    html += reveal('<div class="guide-row">' + disc("link", a && a.risk >= 30 ? "var(--bad)" : "var(--warn)", 42, 21)
+      + '<div class="g-main"><div class="g-name ltr mono" style="text-align:left;overflow-wrap:anywhere">' + extLink(href, u) + '</div>'
+      + '<div class="g-steps">النطاق الحقيقي: <span class="ltr mono">' + esc(a ? a.domain : u) + '</span>'
+      + (a ? ' · خطر شكل الرابط <span class="mono">' + a.risk + '</span>/100' : "") + '</div></div></div>',
+      Math.min(i * 45, 360));
+  });
+  return html + '</div>';
+}
 function analyzeScamText(text, mode){
   var signals = [], risk = 0;
   var patterns = SCAM_PATTERNS.slice();
@@ -2779,8 +2864,25 @@ function renderPwBreach(root){
             {icon:"fingerprint", color:"var(--good)", text:"حافظ عليها فريدة لهذا الحساب فقط، وفعّل التحقق بخطوتين."},
             {icon:"history", color:"var(--accent)", text:"أعد الفحص دورياً؛ تسريبات جديدة تظهر كل شهر."}
           ]);
+          html += '<div class="section">' + sectionTitle("database-zap", "وين تسربت كلمة السر؟")
+            + '<p class="tf-hint" style="margin-bottom:.75rem">'
+            + (found
+              ? "بصراحة كاملة: مصدر فحص كلمات السر (Have I Been Pwned) يعدّ مرات ظهور كلمتك في التسريبات ولا يسمّي المواقع التي خرجت منها، لأن تسميتها تتطلب إرسال كلمة السر نفسها أو بصمتها الكاملة — وهذا ما لا نفعله أبداً حفاظاً عليك. لتعرف وين تسربت بالضبط: افحص بريدك، وستظهر لك كل خدمة/موقع ظهر فيه مع رابطه المباشر."
+              : "لم تظهر في قواعد التسريبات المعروفة عند المصدر، فلا موقع مسرّباً نعرضه. وإن أردت التأكد من حساباتك نفسها، افحص بريدك لترى كل خدمة ظهر فيها مع رابطها.")
+            + '</p>'
+            + '<div class="report-actions">'
+            + '<button type="button" class="pill-btn" id="pw-to-email">' + icon("mail", 16) + '<span>افحص بريدك لتعرف وين تسربت — كل المواقع وروابطها</span></button>'
+            + '</div>'
+            + sourceLinks([
+              {label:"Have I Been Pwned — مصدر الفحص", url:"https://haveibeenpwned.com/", icon:"database"},
+              {label:"كل التسريبات المسجلة عند المصدر", url:"https://haveibeenpwned.com/PwnedWebsites", icon:"list-checks"}
+            ])
+            + '</div>';
           html += reportActions(report, "password-check-report.txt");
-          return html;
+          return {html:html, after:function(r){
+            var b = r.querySelector("#pw-to-email");
+            if(b) b.addEventListener("click", function(){ openMainService("email"); });
+          }};
         });
     });
   }, "جارٍ مطابقة البصمة مع التسريبات…");
@@ -2808,7 +2910,7 @@ function renderLinkCheck(root){
         "تاريخ الفحص: " + fmtDate(new Date().toISOString())].join("\n");
       var html = verdictBanner({
         icon:meta.icon, color:meta.color, pulse:score < 45, chipWord:meta.word,
-        headline:'<span class="ltr" style="display:block;text-align:left;overflow-wrap:anywhere">' + esc(a.host) + '</span>',
+        headline:'<span class="ltr" style="display:block;text-align:left;overflow-wrap:anywhere">' + extLink(a.url.href, a.host) + '</span>',
         sub: score >= 75 ? "المؤشرات مطمئنة، لكن تأكد من النطاق حرفاً بحرف قبل إدخال بيانات دفع."
           : score >= 45 ? "علامات تستحق الحذر. راجع الإشارات ولا تُدخل كلمة سر أو بيانات بطاقة."
           : "علامات خطر قوية. لا تفتح الرابط ولا تُدخل فيه أي بيانات."
@@ -3007,11 +3109,14 @@ function renderScamMsg(root){
     ]);
     html += meter(r.risk, meta.color, "مقياس الخطر", 300);
     html += signalsHtml(r.signals, "علامات الاحتيال في الرسالة");
+    html += urlsListHtml(r.urls, "كل الروابط داخل الرسالة");
     html += adviceHtml("ماذا تفعل؟", [
       {icon:"ban", color:"var(--bad)", text:"لا تضغط الرابط ولا تتصل بالرقم المذكور في الرسالة."},
       {icon:"siren", color:"var(--warn)", text:"حوّل الرسالة النصية الاحتيالية إلى 330330 للإبلاغ عنها مجاناً."},
       {icon:"phone", color:"var(--accent)", text:"إن ادّعت أنها من بنكك، اتصل برقم بطاقتك الرسمي بنفسك للتحقق."}
     ]);
+    html += '<div class="report-actions"><a class="pill-btn" href="tel:330330">'
+      + icon("message-warning", 16) + '<span>الإبلاغ عن رسالة احتيالية — 330330</span></a></div>';
     html += reportActions(report, "scam-message-report.txt");
     return html;
   }, "جارٍ تحليل الرسالة…");
@@ -3047,10 +3152,15 @@ function renderJobAd(root){
     ]);
     html += meter(r.risk, meta.color, "مقياس الخطر", 300);
     html += signalsHtml(r.signals, "علامات النصب في الإعلان");
+    html += urlsListHtml(r.urls, "كل الروابط داخل الإعلان");
     html += adviceHtml("قبل أن تصدّق أي إعلان", [
       {icon:"building", color:"var(--accent)", text:"اطلب رقم السجل التجاري وتحقق منه في المركز السعودي للأعمال."},
       {icon:"banknote", color:"var(--bad)", text:"أي طلب رسوم توظيف أو إيداع لبدء الربح يعني انسحاباً فورياً."},
       {icon:"landmark", color:"var(--warn)", text:"الاستثمار المرخص يظهر في موقع هيئة السوق المالية؛ غير المرخص لا حماية لك فيه."}
+    ]);
+    html += sourceLinks([
+      {label:"المركز السعودي للأعمال — business.sa", url:"https://business.sa/", icon:"building"},
+      {label:"هيئة السوق المالية — cma.org.sa", url:"https://cma.org.sa/", icon:"landmark"}
     ]);
     html += reportActions(report, "job-ad-report.txt");
     return html;
@@ -3092,7 +3202,7 @@ function renderStore(root){
         "تاريخ الفحص: " + fmtDate(new Date().toISOString())].join("\n");
       var html = verdictBanner({
         icon:meta.icon, color:meta.color, pulse:score < 45, chipWord:meta.word,
-        headline:'<span class="ltr" style="display:block;text-align:left;overflow-wrap:anywhere">' + esc(a.domain) + '</span>',
+        headline:'<span class="ltr" style="display:block;text-align:left;overflow-wrap:anywhere">' + extLink("https://" + a.domain, a.domain) + '</span>',
         sub: score >= 75 ? "إشارات المتجر مطمئنة تقنياً. يبقى التحقق من توثيقه وسجله قبل الشراء بمبلغ كبير."
           : score >= 45 ? "حذر قبل الشراء: راجع الإشارات وتحقق من التوثيق الرسمي."
           : "إشارات خطر قوية. لا تدفع في هذا المتجر."
@@ -3106,7 +3216,11 @@ function renderStore(root){
       ]);
       html += meter(score, meta.color, "مقياس الأمان", 300);
       html += factsHtml([
-        {icon:"store", label:"منصة المتجر", value:platform ? esc(platform) : "غير معروفة من سجلات DNS",
+        {icon:"store", label:"منصة المتجر", value:platform
+          ? extLink({"Shopify":"https://www.shopify.com/","سلة (Salla)":"https://salla.sa/","زد (Zid)":"https://zid.sa/",
+              "ووردبريس / WooCommerce":"https://woocommerce.com/","Magento":"https://business.adobe.com/products/magento/magento-commerce.html",
+              "BigCommerce":"https://www.bigcommerce.com/"}[platform] || "https://www.google.com/search?q="+encodeURIComponent(platform), platform)
+          : "غير معروفة من سجلات DNS",
          status:platform ? "good" : "info", statusWord:platform ? "معروفة" : "غير مؤكدة",
          color:platform ? "var(--good)" : "var(--info)"},
         {icon:site.httpsOk ? "lock" : "lock-open", label:"شهادة الدفع الآمن",
@@ -3127,8 +3241,8 @@ function renderStore(root){
         {icon:"history", color:"var(--info)", text:"راجع سياسة الاستبدال والاسترجاع وعنوان المتجر ووسائل تواصله الحقيقية."}
       ]);
       html += '<div class="report-actions">'
-        + '<a class="pill-btn" href="https://maroof.sa/" target="_blank" rel="noreferrer">' + icon("badge-check", 16) + '<span>التحقق في معروف</span>' + icon("external", 14) + '</a>'
-        + '<a class="pill-btn" href="https://business.sa/" target="_blank" rel="noreferrer">' + icon("building", 16) + '<span>المركز السعودي للأعمال</span>' + icon("external", 14) + '</a>'
+        + '<a class="pill-btn" href="https://maroof.sa/" target="_blank" rel="noreferrer">' + icon("badge-check", 16) + '<span>التحقق في معروف — maroof.sa</span>' + icon("external", 14) + '</a>'
+        + '<a class="pill-btn" href="https://business.sa/" target="_blank" rel="noreferrer">' + icon("building", 16) + '<span>المركز السعودي للأعمال — business.sa</span>' + icon("external", 14) + '</a>'
         + '</div>';
       html += reportActions(report, "store-report.txt");
       return html;
@@ -3194,7 +3308,7 @@ function renderDisposable(root){
           {icon:"inbox", label:"استقبال البريد MX", value:mx.length ? "يستقبل رسائل" : "لا سجل استقبال",
            status:mx.length ? "good" : "warn", statusWord:mx.length ? "يعمل" : "غير موجود",
            color:mx.length ? "var(--good)" : "var(--warn)"},
-          {icon:"mail", label:"نوع المزوّد", value:freeProvider ? esc(PROVIDERS[domain].name) + " (مجاني معروف)" : '<span class="ltr mono">' + esc(domain) + '</span>'},
+          {icon:"mail", label:"نوع المزوّد", value:(freeProvider ? esc(PROVIDERS[domain].name) + " (مجاني معروف) — " : "") + domainLink(domain)},
           {icon:"user", label:"اسم عام وظيفي", value:role ? "نعم (مثل admin/info) — ليس شخصاً محدداً" : "لا",
            status:role ? "warn" : "good", statusWord:role ? "عام" : "شخصي",
            color:role ? "var(--warn)" : "var(--good)"}
@@ -3213,6 +3327,11 @@ var SA_BANKS = {"01":"البنك المركزي السعودي (ساما)","05":
   "82":"البنك الوطني الباكستاني — فرع السعودية","83":"بنك الدولة الهندي — فرع السعودية",
   "84":"بنك زراعات — فرع السعودية","85":"بي إن بي باريبا — فرع السعودية",
   "86":"جي بي مورغان — فرع السعودية","90":"بنك الخليج الدولي (ميم)","95":"بنك الإمارات دبي الوطني — السعودية"};
+var SA_BANK_URLS = {"01":"https://www.sama.gov.sa/","05":"https://www.alinma.com/","10":"https://www.snb.com.sa/",
+  "15":"https://www.bankalbilad.com/","20":"https://www.riyadbank.com/","30":"https://www.anb.com.sa/",
+  "36":"https://www.d360.com/","45":"https://www.sab.com/","55":"https://www.alfransi.com.sa/",
+  "60":"https://www.bankaljazira.com/","65":"https://www.saib.com.sa/","80":"https://www.alrajhibank.com.sa/",
+  "90":"https://www.meem.com.sa/","95":"https://www.emiratesnbd.com.sa/"};
 var IBAN_LENGTHS = {SA:24, AE:23, KW:30, QA:29, BH:22, OM:23, EG:29, JO:30, GB:22, DE:22, FR:27, CH:21, TR:26, PK:24, IN:0, US:0};
 function ibanValid(iban){
   var rearranged = iban.slice(4) + iban.slice(0, 4);
@@ -3270,7 +3389,8 @@ function renderIban(root){
       {icon:"check-circle", label:"فحص MOD-97", value:valid ? "ناجح" : "فاشل",
        status:valid ? "good" : "bad", statusWord:valid ? "سليم" : "خطر",
        color:valid ? "var(--good)" : "var(--bad)"},
-      {icon:"landmark", label:"البنك", value:bank ? esc(bank) : "غير معروف",
+      {icon:"landmark", label:"البنك", value:bank
+        ? (SA_BANK_URLS[bankCode] ? extLink(SA_BANK_URLS[bankCode], bank) : esc(bank)) : "غير معروف",
        status:bank ? "good" : "info", statusWord:bank ? "معروف" : "غير مؤكد",
        color:bank ? "var(--good)" : "var(--info)"},
       {icon:"credit-card", label:"الرقم منسقاً", value:'<span class="ltr mono" style="font-size:.9375rem">' + esc(formatted) + '</span>'}
@@ -3333,9 +3453,9 @@ function renderCr(root){
       {icon:"phone", color:"var(--warn)", text:"عند الشك بمنشأة، بلّغ وزارة التجارة على 1900 أو عبر تطبيق «بلاغ تجاري»."}
     ]);
     html += '<div class="report-actions">'
-      + '<a class="pill-btn" href="https://business.sa/" target="_blank" rel="noreferrer">' + icon("building", 16) + '<span>المركز السعودي للأعمال</span>' + icon("external", 14) + '</a>'
-      + '<a class="pill-btn" href="https://maroof.sa/" target="_blank" rel="noreferrer">' + icon("badge-check", 16) + '<span>منصة معروف</span>' + icon("external", 14) + '</a>'
-      + '<a class="pill-btn" href="https://mc.gov.sa/" target="_blank" rel="noreferrer">' + icon("landmark", 16) + '<span>وزارة التجارة</span>' + icon("external", 14) + '</a>'
+      + '<a class="pill-btn" href="https://business.sa/" target="_blank" rel="noreferrer">' + icon("building", 16) + '<span>المركز السعودي للأعمال — business.sa</span>' + icon("external", 14) + '</a>'
+      + '<a class="pill-btn" href="https://maroof.sa/" target="_blank" rel="noreferrer">' + icon("badge-check", 16) + '<span>منصة معروف — maroof.sa</span>' + icon("external", 14) + '</a>'
+      + '<a class="pill-btn" href="https://mc.gov.sa/" target="_blank" rel="noreferrer">' + icon("landmark", 16) + '<span>وزارة التجارة — mc.gov.sa</span>' + icon("external", 14) + '</a>'
       + '</div>';
     html += reportActions(report, "cr-report.txt");
     return html;
@@ -3644,7 +3764,7 @@ function renderStripImage(root){
 
 /* ================= tools B ================= */
 function renderLatestBreaches(root){
-  root.innerHTML = '<p class="tf-hint">أحدث الاختراقات المسجلة في قواعد التسريبات العالمية، محدثة لحظة فتحك الأداة من مصدر XposedOrNot.</p>'
+  root.innerHTML = '<p class="tf-hint">كل الاختراقات المسجلة في قواعد التسريبات العالمية، الأحدث أولاً، محدثة لحظة فتحك الأداة من مصدر XposedOrNot — وكل خدمة معها رابط موقعها المباشر.</p>'
     + '<div id="latest-result">' + loadingHtml("جارٍ جلب أحدث التسريبات…") + '</div>';
   var box = root.querySelector("#latest-result");
   breachCatalog().then(function(catalog){
@@ -3655,15 +3775,16 @@ function renderLatestBreaches(root){
       box.innerHTML = '<p class="empty">' + disc("database", "var(--faint)", 52, 26) + 'تعذّر جلب قائمة التسريبات الآن. جرّب بعد قليل.</p>';
       return;
     }
-    var latest = all.slice(0, 15);
+    var latest = all;
     var totalRecords = latest.reduce(function(acc, b){ return acc + (b.exposedRecords || 0); }, 0);
     var html = countersHtml([
       {icon:"database-zap", label:"تسريبات مسجلة في القاعدة", value:all.length,
        color:"var(--warn)", caption:"اختراق معروف موثق في المصدر"},
-      {icon:"users", label:"حسابات في أحدث 15 تسريباً", value:Math.round(totalRecords / 1000000),
-       suffix:"مليون", color:"var(--bad)", caption:"مجموع الحسابات المسرّبة في أحدث القائمة"}
+      {icon:"users", label:"حسابات في كل التسريبات", value:Math.round(totalRecords / 1000000),
+       suffix:"مليون", color:"var(--bad)", caption:"مجموع الحسابات المسرّبة في كل القائمة"}
     ]);
-    html += '<div class="section">' + sectionTitle("flame", "أحدث التسريبات");
+    html += '<div class="section">' + sectionTitle("flame", "كل التسريبات المسجلة — الأحدث أولاً (" + all.length + ")")
+      + '<p class="tf-hint" style="margin-bottom:.5rem">كل موقع/خدمة في قاعدة المصدر بدون اختصار، والرابط البرتقالي يفتح موقع الخدمة نفسها مباشرة.</p>';
     latest.forEach(function(b, i){
       var link = breachLink(b);
       html += reveal('<div class="breach">'
@@ -3676,8 +3797,9 @@ function renderLatestBreaches(root){
         + '</div><p class="breach-detail">'
         + (b.exposedData.length ? esc(b.exposedData.map(exposedAr).join("، ")) : "تفاصيل البيانات غير متاحة")
         + (b.exposedRecords != null ? ' <span class="faint">· <span class="mono">' + fmtNum(b.exposedRecords) + '</span> حساب</span>' : "")
+        + (!b.domain ? ' <span class="faint">· قائمة مجمّعة، لا موقع رسمي واحد لها؛ الرابط بحث عنها</span>' : "")
         + '</p></div>'
-        + '<a class="open-btn" href="' + esc(link.url) + '" target="_blank" rel="noreferrer">' + esc(link.label) + icon("external", 15) + '</a>'
+        + '<a class="open-btn ltr mono" href="' + esc(link.url) + '" target="_blank" rel="noreferrer" aria-label="' + esc(link.label) + ' — ' + esc(b.name) + '">' + esc(link.text) + icon("external", 15) + '</a>'
         + '</div>', Math.min(i * 55, 440));
     });
     html += '</div>';
@@ -3732,7 +3854,8 @@ function wireGuideList(root, searchId, items, actionLabel){
     list.innerHTML = visible.map(function(it, i){
       return reveal('<div class="guide-row">' + disc(it.icon, "var(--accent)", 44, 22)
         + '<div class="g-main"><div class="g-name ltr" style="text-align:start">' + esc(it.name) + '</div>'
-        + '<div class="g-steps">' + esc(it.steps) + '</div></div>'
+        + '<div class="g-steps">' + esc(it.steps) + '</div>'
+        + '<span class="g-url ltr mono" style="text-align:left">' + extLink(it.url, it.url.replace(/^https?:\/\//,"")) + '</span></div>'
         + '<a class="open-btn" href="' + esc(it.url) + '" target="_blank" rel="noreferrer">' + esc(actionLabel || "الصفحة الرسمية") + icon("external", 15) + '</a></div>',
         Math.min(i * 45, 360));
     }).join("");
@@ -3792,7 +3915,7 @@ function renderUsernameGen(root){
     prefixes.slice(1).forEach(function(p){ candidates.push(p + base); });
     candidates = candidates.filter(function(c, i){
       return /^[a-z0-9._]{3,30}$/.test(c) && candidates.indexOf(c) === i;
-    }).slice(0, 18);
+    });
     var checkNames = ["GitHub","GitLab","Codeberg","DEV Community","Bluesky","Mastodon (mastodon.social)","Chess.com","Lichess","Hacker News","Keybase","Gravatar","Mixcloud","Dailymotion","Kick","Codewars","Docker Hub","Hugging Face","Bitbucket"];
     var checkSites = SITES.filter(function(s){ return checkNames.indexOf(s.name) >= 0; });
     var top = candidates.slice(0, 8);
@@ -3801,7 +3924,7 @@ function renderUsernameGen(root){
       checkSites.forEach(function(s){
         jobs.push(Promise.resolve().then(function(){ return s.check(cand); })
           .catch(function(){ return "uncertain"; })
-          .then(function(status){ return {cand:cand, site:s.name, status:status}; }));
+          .then(function(status){ return {cand:cand, site:s.name, url:s.url(cand), status:status}; }));
       });
     });
     return Promise.all(jobs).then(function(results){
@@ -3828,6 +3951,18 @@ function renderUsernameGen(root){
           + '<div class="g-steps">متاح في <span class="mono">' + d.free + '</span> · محجوز في <span class="mono">' + d.taken + '</span> · غير مؤكد <span class="mono">' + d.unknown + '</span></div></div>'
           + '<button type="button" class="open-btn" data-copy-user="' + esc(c) + '">نسخ' + icon("copy", 14) + '</button></div>',
           Math.min(i * 50, 350));
+      });
+      html += '</div>';
+      var bestRows = results.filter(function(r){ return r.cand === best; });
+      html += '<div class="section">' + sectionTitle("list-checks", "وين فحصنا «@" + best + "» — كل المنصات (" + bestRows.length + ")")
+        + '<p class="tf-hint" style="margin-bottom:.5rem">كل منصة فحصنا عليها الاسم بدون اختصار، والرابط البرتقالي يفتح صفحة الاسم فيها مباشرة.</p>';
+      bestRows.forEach(function(r, i){
+        var m = USER_STATUS[r.status];
+        html += reveal('<div class="guide-row">' + disc(m.icon, m.color, 42, 21)
+          + '<div class="g-main"><div class="g-name ltr" style="text-align:left">' + esc(r.site) + '</div>'
+          + '<span class="g-url ltr mono" style="text-align:left">' + extLink(r.url, r.url.replace(/^https?:\/\//,"")) + '</span></div>'
+          + chip(r.status === "not_found" ? "متاح" : m.word, m.icon, m.color) + '</div>',
+          Math.min(i * 45, 360));
       });
       html += '</div>';
       var rest = candidates.slice(8);
@@ -4033,6 +4168,12 @@ function renderAwareness(root){
       + '<p><b style="color:var(--good)">ماذا تفعل:</b> ' + esc(item.action) + '</p></div>',
       Math.min(i * 60, 420));
   });
+  html += sourceLinks([
+    {label:"هيئة الاتصالات — cst.gov.sa", url:"https://www.cst.gov.sa/", icon:"wifi"},
+    {label:"البنك المركزي ساما — sama.gov.sa", url:"https://www.sama.gov.sa/", icon:"landmark"},
+    {label:"وزارة التجارة — mc.gov.sa", url:"https://mc.gov.sa/", icon:"store"},
+    {label:"هيئة السوق المالية — cma.org.sa", url:"https://cma.org.sa/", icon:"circle-dollar"}
+  ]);
   html += '<div class="report-actions"><button type="button" class="pill-btn" id="aware-report">'
     + icon("siren", 16) + '<span>جهات الإبلاغ الرسمية</span></button>'
     + '<button type="button" class="pill-btn" id="aware-sim">'
@@ -4093,6 +4234,8 @@ function renderQrGen(root){
         html += verdictBanner({icon:"qr-code", color:"var(--good)", chipWord:"جاهز",
           headline:"رمز QR جاهز", sub:"المحتوى نصي وليس رابطاً، فلا فحص موقع يلزمه."});
       }
+      if(a) html += '<p class="tf-hint" style="margin-top:1rem">الرابط داخل الرمز: '
+        + '<span class="ltr mono">' + extLink(a.url.href, text) + '</span></p>';
       html += '<div class="qr-canvas-wrap" id="qr-out"></div>';
       html += '<div class="copy-row"><button type="button" class="btn-ghost" id="qr-dl">'
         + icon("download", 17) + '<span>تنزيل الرمز كصورة</span></button></div>';
@@ -4259,7 +4402,7 @@ function renderServiceStatus(root){
         var ic = !r.ok ? "x-circle" : slow ? "hourglass" : "check-circle";
         html += reveal('<div class="status-row">' + disc(r.svc.icon, color, 44, 22)
           + '<div class="s-main"><div class="s-name">' + esc(r.svc.name) + '</div>'
-          + '<div class="s-sub ltr mono" style="text-align:start">' + esc(r.svc.domain)
+          + '<div class="s-sub ltr mono" style="text-align:start">' + extLink("https://" + r.svc.domain, r.svc.domain)
           + (r.ok ? ' · ' + r.ms + 'ms' : "") + '</div></div>'
           + chip(word, ic, color) + '</div>', Math.min(i * 45, 360));
       });
@@ -4352,6 +4495,11 @@ function renderConnection(root){
         {icon:"zap", label:"السرعة التقديرية",
          value:conn.downlink ? '<span class="mono">' + conn.downlink + '</span> ميغابت/ثانية' : "غير متاحة في متصفحك"}
       ]);
+      if(ip && ip.connection && ip.connection.isp){
+        html += '<p class="tf-hint" style="margin-top:1rem">مزوّد خدمة الإنترنت عندك: '
+          + extLink("https://www.google.com/search?q=" + encodeURIComponent(ip.connection.isp + " official site"), ip.connection.isp) + '</p>';
+      }
+      html += sourceLinks([{label:"ipwho.is — مصدر بيانات IP", url:"https://ipwho.is/", icon:"globe"}]);
       html += adviceHtml("شبكة واي فاي آمنة في البيت", [
         {icon:"lock", color:"var(--good)", text:"تشفير WPA3 أو WPA2 على الأقل، وكلمة سر طويلة لا تشبه اسم الشبكة."},
         {icon:"ban", color:"var(--warn)", text:"أوقف WPS وغيّر كلمة سر إدارة الراوتر الافتراضية."},
@@ -4606,6 +4754,12 @@ function renderSocialFake(root){
        caption:"يتابع " + fmtNum(following || 0) + " · منشوراته " + fmtNum(posts || 0)}
     ]);
     html += meter(risk, meta.color, "مقياس خطر الوهمية", 300);
+    if(urlVal){
+      var acctHref = /^https?:\/\//i.test(urlVal) ? urlVal
+        : urlVal.indexOf(".") >= 0 ? "https://" + urlVal : null;
+      if(acctHref) html += '<p class="tf-hint" style="margin-top:1rem">الحساب المفحوص: '
+        + '<span class="ltr mono">' + extLink(acctHref, urlVal.replace(/^https?:\/\//,"")) + '</span></p>';
+    }
     html += signalsHtml(signals, "علامات الحساب");
     html += reportActions(report, "social-account-report.txt");
     box.innerHTML = html;
@@ -4615,6 +4769,8 @@ function renderSocialFake(root){
   });
 }
 
+var SA_CARRIER_URLS = {"STC":"https://www.stc.com.sa/","موبايلي":"https://www.mobily.com.sa/",
+  "زين":"https://sa.zain.com/","مشغّل افتراضي (فيرجن/ليبارا)":"https://www.cst.gov.sa/"};
 var SA_PREFIX = {"050":"STC","053":"STC","055":"STC","054":"موبايلي","056":"موبايلي",
   "057":"مشغّل افتراضي (فيرجن/ليبارا)","058":"زين","059":"زين","051":"STC"};
 function renderPhone(root){
@@ -4677,6 +4833,10 @@ function renderPhone(root){
        caption:carrier ? "الشبكة الأصلية: " + carrier : "لا شبكة سعودية معروفة لهذه البادئة"}
     ]);
     html += signalsHtml(signals, "إشارات الرقم");
+    if(carrier && SA_CARRIER_URLS[carrier]){
+      html += '<p class="tf-hint" style="margin-top:1rem">الشبكة الأصلية للرقم: '
+        + extLink(SA_CARRIER_URLS[carrier], carrier) + '</p>';
+    }
     html += adviceHtml("تحقق وبلّغ", [
       {icon:"search", color:"var(--accent)", text:"ابحث عن الرقم في محرك البحث؛ قد تجد بلاغات منشورة عنه من آخرين."},
       {icon:"message-warning", color:"var(--warn)", text:"رسالة احتيالية؟ حوّلها إلى 330330 مجاناً للإبلاغ الرسمي."},
@@ -4729,8 +4889,9 @@ function renderUnshorten(root){
               : score >= 45 ? "الوجهة مكشوفة لكنها مشبوهة؛ لا تُدخل فيها بيانات."
               : "الوجهة خطيرة؛ كان الرابط المختصر يخفي موقعاً مؤذياً. لا تفتحه."
           });
-          html += '<div class="hash-box"><div class="h-label">الرابط الكامل بعد الفك</div>'
-            + '<div class="h-val ltr mono" style="text-align:left;overflow-wrap:anywhere">' + esc(dest) + '</div></div>';
+          html += '<div class="hash-box"><div class="h-label">الرابط الكامل بعد الفك — الوجهة الحقيقية</div>'
+            + '<div class="h-val ltr mono" style="text-align:left;overflow-wrap:anywhere">' + extLink(dest, dest) + '</div></div>'
+            + sourceLinks([{label:"unshorten.me — خدمة فك الرابط", url:"https://unshorten.me/", icon:"unlink"}]);
           html += countersHtml([
             {icon:"gauge", label:"درجة أمان الوجهة", value:score, suffix:"/ 100", color:meta.color, caption:"الحكم: " + meta.word},
             {icon:"calendar-clock", label:"عمر نطاق الوجهة", value:site.ageDays == null ? 0 : Math.min(site.ageDays, 9999),
@@ -4818,6 +4979,14 @@ function renderSpoofedEmail(root){
       ]);
       html += meter(risk, meta.color, "مقياس خطر الانتحال", 250);
       html += signalsHtml(signals, "نتائج المصادقة");
+      var doms = [["نطاق المرسل الظاهر", fromDomain], ["نطاق الرد Reply-To", replyDomain], ["نطاق مسار العودة Return-Path", returnDomain]]
+        .filter(function(p){ return p[1]; });
+      if(doms.length){
+        html += '<div class="section">' + sectionTitle("globe", "كل النطاقات في الرسالة")
+          + factsHtml(doms.map(function(p){
+              return {icon:"globe", label:p[0], value:domainLink(p[1])};
+            }), 0) + '</div>';
+      }
       html += reportActions(report, "spoofed-email-report.txt");
       return html;
     }
@@ -4855,7 +5024,7 @@ function renderSpoofedEmail(root){
         "تاريخ الفحص: " + fmtDate(new Date().toISOString())].join("\n");
       var html = verdictBanner({
         icon:meta.icon, color:meta.color, chipWord:meta.word,
-        headline:'حماية <span class="ltr">' + esc(domain) + '</span> من الانتحال: ' + score + '/100',
+        headline:'حماية <span class="ltr">' + extLink("https://" + domain, domain) + '</span> من الانتحال: ' + score + '/100',
         sub: score >= 75 ? "النطاق محمي جيداً؛ انتحال بريده صعب والرسائل المزيفة تُرفض غالباً."
           : score >= 45 ? "حماية جزئية؛ يمكن انتحال بريد هذا النطاق بسهولة نسبية."
           : "النطاق مكشوف للانتحال؛ أي رسالة تدّعي أنها منه تستحق الشك."
@@ -4864,6 +5033,7 @@ function renderSpoofedEmail(root){
         {icon:"gauge", label:"درجة حماية النطاق", value:score, suffix:"/ 100", color:meta.color, caption:"الحكم: " + meta.word}
       ]);
       html += meter(score, meta.color, "مقياس الحماية", 250);
+      html += '<p class="tf-hint" style="margin-top:1rem">النطاق المفحوص: ' + domainLink(domain) + '</p>';
       html += factsHtml([
         {icon:spf ? "shield-check" : "shield-alert", label:"سجل SPF", value:spf ? "موجود" : "غير موجود",
          status:spf ? "good" : "bad", statusWord:spf ? "محمي" : "مكشوف", color:spf ? "var(--good)" : "var(--bad)"},
@@ -4991,8 +5161,11 @@ function renderDomainAvail(root){
         var color = r.state === "available" ? "var(--good)" : r.state === "taken" ? "var(--faint)" : "var(--warn)";
         var word = r.state === "available" ? "متاح" : r.state === "taken" ? "محجوز" : "غير مؤكد";
         var ic = r.state === "available" ? "check-circle" : r.state === "taken" ? "x-circle" : "help-circle";
+        var dUrl = r.state === "taken" ? "https://" + r.domain
+          : "https://lookup.icann.org/rdap/domain/" + encodeURIComponent(r.domain);
         html += reveal('<div class="status-row">' + disc(ic, color, 42, 21)
-          + '<div class="s-main"><div class="s-name ltr mono" style="text-align:left">' + esc(r.domain) + '</div></div>'
+          + '<div class="s-main"><div class="s-name ltr mono" style="text-align:left">' + extLink(dUrl, r.domain) + '</div>'
+          + '<div class="s-sub">' + (r.state === "taken" ? "الرابط يفتح الموقع المسجل" : "الرابط يفتح سجل النطاق الرسمي في ICANN") + '</div></div>'
           + chip(word, ic, color) + '</div>', Math.min(i * 45, 360));
       });
       html += '</div>';
@@ -5059,7 +5232,7 @@ function renderCertAlert(root){
         "تاريخ الفحص: " + fmtDate(new Date().toISOString())].join("\n");
       var html = verdictBanner({
         icon:meta.icon, color:meta.color, pulse:worst <= 14, chipWord:meta.word,
-        headline:'<span class="ltr" style="display:block;text-align:left">' + esc(domain) + '</span>',
+        headline:'<span class="ltr" style="display:block;text-align:left">' + extLink("https://" + domain, domain) + '</span>',
         sub: worst >= 9999 ? "لم نجد شهادة في السجلات العامة ولا تاريخ انتهاء للنطاق؛ قد يكون النطاق غير مسجل أو حديثاً جداً. تحقق من لوحة الاستضافة."
           : worst <= 45 ? "جدّد قبل الانتهاء حتى لا يتوقف موقعك أو يظهر تحذير أمان لزوارك."
                          : "شهادتك ونطاقك ساريان لفترة مطمئنة. نزّل التذكير حتى لا يفاجئك الانتهاء."
@@ -5081,6 +5254,10 @@ function renderCertAlert(root){
          value:latestCert && latestCert.issuer ? esc(latestCert.issuer.name || latestCert.issuer.friendly_name || "معروفة") : "غير معروفة"},
         {icon:"calendar-days", label:"تسجيل النطاق منذ", value:fmtDate(registeredAt)},
         {icon:"database", label:"شهادات في السجلات العامة", value:'<span class="mono">' + relevant.length + '</span> شهادة لهذا النطاق'}
+      ]);
+      html += sourceLinks([
+        {label:"CertSpotter — سجل الشهادات", url:"https://sslmate.com/certspotter/", icon:"lock"},
+        {label:"ICANN — بيانات النطاق", url:"https://lookup.icann.org/rdap/domain/" + encodeURIComponent(domain), icon:"history"}
       ]);
       html += '<div class="copy-row"><button type="button" class="btn-ghost" id="cert-ics">'
         + icon("calendar-clock", 17) + '<span>تنزيل تذكير تقويمي قبل الانتهاء</span></button></div>';
@@ -5274,24 +5451,31 @@ function renderDuplicatePw(root){
 
 var REPORTING = [
   {icon:"message-warning", color:"var(--bad)", title:"رسالة نصية احتيالية — 330330",
+   url:"https://www.cst.gov.sa/",
    body:"حوّل الرسالة كما هي إلى الرقم 330330 التابع لهيئة الاتصالات والفضاء والتقنية. الخدمة مجانية لكل الشبكات.",
    action:"لا تضغط رابطها ولا ترد عليها، ثم احظر الرقم.", tel:"330330"},
   {icon:"siren", color:"var(--bad)", title:"احتيال إلكتروني أو اختراق — كلنا أمن",
+   url:"https://www.moi.gov.sa/",
    body:"بلاغات الجرائم المعلوماتية عبر تطبيق «كلنا أمن» التابع لوزارة الداخلية: احتيال مالي، انتحال، اختراق حسابات، ابتزاز.",
    action:"جهّز لقطات الشاشة والأرقام والروابط وأرقام الحسابات قبل البلاغ."},
   {icon:"landmark", color:"var(--warn)", title:"خسارة مالية من حسابك — بنكك أولاً ثم ساما",
+   url:"https://www.sama.gov.sa/",
    body:"اتصل ببنكك فوراً برقم بطاقتك الرسمي لطلب إيقاف البطاقة أو الحساب ورقم بلاغ. إن لم يُحل الأمر، صعّد للبنك المركزي السعودي «ساما تهتم» على 8001256666.",
    action:"السرعة هنا تصنع الفرق في استرجاع المال.", tel:"8001256666"},
   {icon:"store", color:"var(--warn)", title:"غش متجر أو منشأة تجارية — وزارة التجارة 1900",
+   url:"https://mc.gov.sa/",
    body:"بلاغات الغش التجاري والمتاجر الوهمية عبر الرقم 1900 أو تطبيق «بلاغ تجاري».",
    action:"احتفظ بالفاتورة والمحادثات ورابط المتجر.", tel:"1900"},
   {icon:"circle-dollar", color:"var(--warn)", title:"استثمار وهمي — هيئة السوق المالية",
+   url:"https://cma.org.sa/",
    body:"عروض الاستثمار غير المرخصة تُبلّغ لهيئة السوق المالية، وتأكد من ترخيص أي جهة استثمارية من موقعها قبل التعامل.",
    action:"لا تحوّل لأي جهة لا تجد ترخيصها منشوراً رسمياً."},
   {icon:"wifi", color:"var(--info)", title:"إزعاج أو مشكلة اتصالات — هيئة الاتصالات 19966",
+   url:"https://www.cst.gov.sa/",
    body:"شكاوى مقدمي الخدمة والأرقام المزعجة عبر منصة «متصل» أو الرقم 19966، بعد الشكوى لمشغّلك أولاً.",
    action:"احتفظ برقم شكواك لدى المشغّل للتصعيد.", tel:"19966"},
   {icon:"shield-alert", color:"var(--info)", title:"طوارئ وخطر فوري — 911",
+   url:"https://www.moi.gov.sa/",
    body:"للحالات الطارئة التي تهدد السلامة اتصل بـ 911 في المناطق المغطاة.",
    action:"السلامة أولاً، والبلاغات المالية بعدها.", tel:"911"}
 ];
@@ -5301,8 +5485,12 @@ function renderReporting(root){
     html += reveal('<div class="info-card"><h4>' + disc(item.icon, item.color, 40, 20) + esc(item.title) + '</h4>'
       + '<p>' + esc(item.body) + '</p>'
       + '<p><b style="color:var(--good)">نصيحة:</b> ' + esc(item.action) + '</p>'
-      + (item.tel ? '<div class="report-actions"><a class="pill-btn" href="tel:' + item.tel + '">'
-          + icon("phone", 16) + '<span>اتصال ' + item.tel + '</span></a></div>' : "")
+      + '<div class="report-actions">'
+      + (item.tel ? '<a class="pill-btn" href="tel:' + item.tel + '">'
+          + icon("phone", 16) + '<span>اتصال ' + item.tel + '</span></a>' : "")
+      + (item.url ? '<a class="pill-btn" href="' + esc(item.url) + '" target="_blank" rel="noreferrer">'
+          + icon("landmark", 16) + '<span class="ltr mono">' + esc(item.url.replace(/^https?:\/\//,"").replace(/\/$/,"")) + '</span>' + icon("external", 14) + '</a>' : "")
+      + '</div>'
       + '</div>', Math.min(i * 60, 420));
   });
   html += adviceHtml("جهّز بلاغك قبل الإرسال", [
@@ -5356,6 +5544,7 @@ function renderPaymentLink(root){
          caption:"بوابات الدفع الحقيقية نطاقاتها قديمة ومعروفة"}
       ]);
       html += meter(score, meta.color, "مقياس أمان الدفع", 300);
+      html += '<p class="tf-hint" style="margin-top:1rem">النطاق الذي سيستلم بيانات بطاقتك: ' + domainLink(a.domain) + '</p>';
       html += signalsHtml(signals.concat(site.signals), "إشارات رابط الدفع");
       html += adviceHtml("دفع آمن دائماً", [
         {icon:"credit-card", color:"var(--accent)", text:"ادفع من داخل تطبيق المتجر أو موقعه الرسمي الذي كتبته بنفسك، لا من رابط رسالة."},
