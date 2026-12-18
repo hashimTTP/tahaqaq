@@ -456,6 +456,9 @@ html[dir="ltr"] .back-btn svg{transform:scaleX(-1)}
 .tool-view-title h2{font-size:1.625rem;font-weight:600;line-height:1.45}
 @media(min-width:640px){.tool-view-title h2{font-size:2rem}}
 .tool-view-title p{margin-top:.375rem;line-height:1.9;color:var(--dim)}
+.basis-note{margin-top:1rem;display:flex;gap:.625rem;align-items:flex-start;border:1px solid var(--border);border-radius:.75rem;padding:.75rem 1rem;line-height:1.8;font-size:.875rem;color:var(--dim);background:var(--surface2)}
+.basis-note svg{flex-shrink:0;margin-top:.2rem;color:var(--info)}
+.basis-note b{color:var(--text);font-weight:600}
 #tool-view-body{margin-top:1.75rem}
 #main-check{margin-top:1.75rem}
 .view-in{animation:tab-in .45s cubic-bezier(.22,.9,.3,1) both}
@@ -486,16 +489,16 @@ html[dir="ltr"] .back-btn svg{transform:scaleX(-1)}
   <div id="home-view">
   <header class="hero fade-up fade-up-1">
     <h1 id="hero-title">تأكد من أمان حساباتك</h1>
-    <p id="hero-sub">كل خدمات الأمان في مكان واحد، من مصادر حقيقية وبدون حساب.<br />اختر خدمة وابدأ.</p>
+    <p id="hero-sub">كل خدمات الأمان في مكان واحد، وكل خدمة مكتوب مصدرها وحدّها بصراحة.<br />اختر خدمة وابدأ.</p>
     <div class="search-box home-search"><span id="tool-search-icon"></span>
       <input id="tool-search" type="text" autocomplete="off" aria-label="ابحث عن خدمة" placeholder="ابحث عن خدمة… مثل: آيبان، QR، متجر" />
     </div>
     <p class="trust home-trust" id="trust-line">
       <span><span data-icon="user-x" data-size="17"></span><span data-trust="0">بدون تسجيل</span></span>
-      <span><span data-icon="lock" data-size="17"></span><span data-trust="1">لا نخزن بياناتك</span></span>
-      <span><span data-icon="key" data-size="17"></span><span data-trust="2">كلمة سرك لا تغادر جهازك</span></span>
+      <span><span data-icon="lock" data-size="17"></span><span data-trust="1">لا خادم عندنا يحفظ بياناتك</span></span>
+      <span><span data-icon="key" data-size="17"></span><span data-trust="2">كل نتيجة بمصدرها</span></span>
     </p>
-    <p class="trust-note" id="trust-note">ما تكتبه يُستخدم للفحص فقط، ويُفحص من متصفحك مباشرة. افحص بياناتك أنت، أو من أذن لك.</p>
+    <p class="trust-note" id="trust-note">الفحص يبدأ من متصفحك: بعض الأدوات محلية بالكامل، وبعضها يسأل مصدراً خارجياً مذكوراً داخل الأداة نفسها. سجلّك المقنّع يبقى على جهازك فقط. افحص بياناتك أنت، أو من أذن لك.</p>
   </header>
 
   <section id="tools" aria-label="كل الخدمات">
@@ -518,9 +521,7 @@ html[dir="ltr"] .back-btn svg{transform:scaleX(-1)}
       <a class="ext-link" href="https://xposedornot.com/" target="_blank" rel="noreferrer">XposedOrNot</a>
       <a class="ext-link" href="https://haveibeenpwned.com/" target="_blank" rel="noreferrer">Have I Been Pwned</a>
       <a class="ext-link" href="https://openphish.com/" target="_blank" rel="noreferrer">OpenPhish</a>
-      <a class="ext-link" href="https://www.spamhaus.org/" target="_blank" rel="noreferrer">Spamhaus</a>
       <a class="ext-link" href="https://lookup.icann.org/" target="_blank" rel="noreferrer">ICANN</a>
-      <a class="ext-link" href="https://www.surbl.org/" target="_blank" rel="noreferrer">SURBL</a>
       <a class="ext-link" href="https://tranco-list.eu/" target="_blank" rel="noreferrer">Tranco</a>
       <a class="ext-link" href="https://unshorten.me/" target="_blank" rel="noreferrer">unshorten.me</a>
       <a class="ext-link" href="https://dns.google/" target="_blank" rel="noreferrer">Google DNS</a>
@@ -759,6 +760,15 @@ function dohAnswers(name, type){
     return d.Answer.map(function(a){ return String(a.data || ""); }).filter(Boolean);
   });
 }
+/* ok=false means the DNS query itself failed: "unknown", never "absent" */
+function dohState(name, type){
+  return doh(name, type).then(function(d){
+    if(!d) return {ok:false, answers:[]};
+    var answers = Array.isArray(d.Answer)
+      ? d.Answer.map(function(a){ return String(a.data || ""); }).filter(Boolean) : [];
+    return {ok:true, status:d.Status, answers:answers};
+  });
+}
 /* animated counter: counts 0 -> target, always settles exactly */
 function animateCounters(root){
   var els = root.querySelectorAll("[data-count]");
@@ -969,7 +979,7 @@ function checkEmail(raw){
     primaryCheck,
     fetchJson("https://api.xposedornot.com/v1/breach-analytics?email=" + encodeURIComponent(email), 15000).catch(function(){ return null; }),
     breachCatalog(),
-    dohAnswers(domain, "MX")
+    dohState(domain, "MX")
   ]).then(function(res){
     var checkRes = res[0], analyticsRes = res[1], catalog = res[2], mx = res[3];
     if(checkRes.status === 429){
@@ -1006,14 +1016,14 @@ function checkEmail(raw){
       }
     }
     var found = breaches.length > 0;
-    if(riskScore === null) riskScore = found ? Math.min(100, 15 + breaches.length*6) : 0;
+    /* no invented score: risk stays null when the source gives none */
     var provider = PROVIDERS[domain] || null;
     return {
       emailMasked: maskEmail(email), domain: domain, found: found,
       totalBreaches: breaches.length, breaches: breaches,
-      exposedCounts: exposedCounts, riskScore: Math.round(riskScore),
+      exposedCounts: exposedCounts, riskScore: riskScore == null ? null : Math.round(riskScore),
       passwordStrength: passwordStrength,
-      mxFound: mx.length > 0, disposable: DISPOSABLE.indexOf(domain) >= 0,
+      mxFound: mx.ok ? mx.answers.length > 0 : null, disposable: DISPOSABLE.indexOf(domain) >= 0,
       providerName: provider ? provider.name : null,
       providerUrl: provider ? provider.url : null,
       checkedAt: new Date().toISOString()
@@ -1032,9 +1042,9 @@ function breachLink(b){
 }
 function renderEmail(r){
   var risk = r.riskScore;
-  var riskAr = !r.found ? "نظيف" : risk>=75 ? "خطر حرج" : risk>=50 ? "خطر عالٍ" : risk>=25 ? "خطر متوسط" : "خطر منخفض";
-  var riskColor = !r.found ? "var(--good)" : risk>=50 ? "var(--bad)" : risk>=25 ? "var(--warn)" : "var(--info)";
-  var vIcon = !r.found ? "shield-check" : risk>=50 ? "shield-alert" : "alert-triangle";
+  var riskAr = !r.found ? "لا تسريبات معروفة" : risk == null ? "ظهر في تسريبات" : risk>=75 ? "خطر حرج" : risk>=50 ? "خطر عالٍ" : risk>=25 ? "خطر متوسط" : "خطر منخفض";
+  var riskColor = !r.found ? "var(--good)" : (risk == null || risk>=50) ? "var(--bad)" : risk>=25 ? "var(--warn)" : "var(--info)";
+  var vIcon = !r.found ? "shield-check" : (risk == null || risk>=50) ? "shield-alert" : "alert-triangle";
   var latest = null;
   for(var i=0;i<r.breaches.length;i++){ if(r.breaches[i].date){ latest = r.breaches[i].date; break; } }
   var pw = r.passwordStrength;
@@ -1042,7 +1052,7 @@ function renderEmail(r){
   var reportText = [
     "تقرير فحص الإيميل — " + r.emailMasked,
     "النتيجة: " + (r.found ? "ظهر في " + r.totalBreaches + " تسريب معروف" : "لا تسريبات معروفة"),
-    "درجة الخطر: " + risk + "/100 (" + riskAr + ")",
+    risk == null ? "درجة الخطر: لم يعطها المصدر هذه المرة" : "درجة الخطر من المصدر: " + risk + "/100 (" + riskAr + ")",
     r.exposedCounts.length ? "أبرز البيانات المسرّبة: " + r.exposedCounts.map(function(e){ return exposedAr(e.type)+" ("+e.count+")"; }).join("، ") : "",
     "التسريبات:",
     r.breaches.map(function(b){ return "- "+b.name+" ("+(b.date||"تاريخ غير معروف")+") — "+b.exposedData.map(exposedAr).join("، ")+" — "+breachLink(b).url; }).join("\n"),
@@ -1053,7 +1063,7 @@ function renderEmail(r){
   html += reveal('<p class="result-kicker">'+icon("mail",16)+'نتيجة فحص <span class="ltr mono" style="color:var(--dim)">'+esc(r.emailMasked)+'</span></p>',0);
   html += verdictBanner({
     icon:vIcon, color:riskColor, pulse:r.found && risk>=50,
-    chipWord: r.found ? riskAr : "نظيف — آمن",
+    chipWord: riskAr,
     headline: r.found
       ? 'ظهر بريدك في <span class="mono">'+r.totalBreaches+'</span> تسريب معروف'
       : "لم يظهر بريدك في أي تسريب معروف",
@@ -1065,10 +1075,11 @@ function renderEmail(r){
     + bigCounter({icon:"database-zap",label:"عدد التسريبات",value:r.totalBreaches,delay:120,
         color:r.found?"var(--bad)":"var(--good)",
         caption:r.found?"تسريب معروف ظهر فيه بريدك":"لا تسريبات معروفة لهذا البريد"})
-    + bigCounter({icon:"gauge",label:"درجة الخطر",value:risk,suffix:"/ 100",delay:240,
-        color:riskColor,caption:"الحكم: "+riskAr+" — كلما ارتفعت الدرجة زادت الخطورة"})
+    + bigCounter({icon:"gauge",label:"درجة الخطر من المصدر",value:risk == null ? 0 : risk,
+        display:risk == null ? "—" : null, suffix:risk == null ? "" : "/ 100",delay:240,
+        color:riskColor,caption:risk == null ? "المصدر لم يعطِ درجة هذه المرة، فلا نخترعها؛ عدد التسريبات بالجانب هو الحقيقة" : "الحكم: "+riskAr+" — درجة XposedOrNot نفسها"})
     + '</div>';
-  html += meter(risk, riskColor, r.found ? "مقياس الخطر" : "لا خطر معروف", 300);
+  if(risk != null) html += meter(risk, riskColor, r.found ? "مقياس الخطر" : "لا خطر معروف", 300);
   html += reveal('<div class="facts">'
     + factRow({icon:"calendar-clock",label:"أحدث تسريب",
         status:r.found?"warn":"good",statusWord:r.found?"تنبيه":"لا شيء",
@@ -1077,9 +1088,10 @@ function renderEmail(r){
         value:(r.providerName?esc(r.providerName):'<span class="ltr mono">'+esc(r.domain)+'</span>')
           +(r.disposable?' <span style="color:var(--dim)">· بريد مؤقت</span>':"")})
     + factRow({icon:r.mxFound?"inbox":"mail-warning",label:"استقبال البريد MX",
-        status:r.mxFound?"good":"warn",statusWord:r.mxFound?"يعمل":"غير موجود",
-        color:r.mxFound?"var(--good)":"var(--warn)",
-        value:r.mxFound?"يستقبل رسائل":"لا سجل استقبال"})
+        status:r.mxFound===null?"info":r.mxFound?"good":"warn",
+        statusWord:r.mxFound===null?"غير مؤكد":r.mxFound?"موجود":"غير موجود",
+        color:r.mxFound===null?"var(--info)":r.mxFound?"var(--good)":"var(--warn)",
+        value:r.mxFound===null?"تعذّر سؤال DNS الآن":r.mxFound?"يستقبل رسائل":"لا سجل استقبال"})
     + factRow({icon:"database",label:"مصدر البيانات",value:extLink("https://xposedornot.com/","XposedOrNot")})
     + '</div>', 360);
   html += reportActions(reportText, "email-security-report.txt");
@@ -1185,12 +1197,14 @@ function jsonCheck(url, decide, opts){
     .catch(function(){ return "uncertain"; });
 }
 function imgCheck(url){
+  /* a loaded avatar proves existence; a failed load proves nothing
+     (missing user, blocked request, or network error look identical) */
   return new Promise(function(resolve){
     var img = new Image();
     var done = false;
     var timer = setTimeout(function(){ if(!done){ done = true; resolve("uncertain"); } }, 9000);
     img.onload = function(){ if(!done){ done = true; clearTimeout(timer); resolve("found"); } };
-    img.onerror = function(){ if(!done){ done = true; clearTimeout(timer); resolve("not_found"); } };
+    img.onerror = function(){ if(!done){ done = true; clearTimeout(timer); resolve("uncertain"); } };
     img.src = url;
   });
 }
@@ -1208,7 +1222,7 @@ function imgSite(name, cat, profile, img){
 function manualSite(name, cat, profile){
   return site(name, cat,
     function(u){ return profile.replace("{u}", encodeURIComponent(u)); },
-    function(){ return Promise.resolve("uncertain"); });
+    function(){ return Promise.resolve("manual"); });
 }
 
 var SITES = [
@@ -1316,7 +1330,7 @@ var SITES = [
     function(u){ return jsonCheck("https://archive.org/metadata/@"+encodeURIComponent(u),
       function(st,d){ if(st!==200) return "uncertain";
         return (d&&d.metadata)?"found":"not_found"; }); }),
-  apiSite("Instructables","misc","https://www.instructables.com/member/{u}/","https://www.instructables.com/member/{u}/"),
+  manualSite("Instructables","misc","https://www.instructables.com/member/{u}/"),
   /* platforms that block automated checks: direct link, never guessed */
   manualSite("Instagram","social","https://www.instagram.com/{u}/"),
   manualSite("X (Twitter)","social","https://x.com/{u}"),
@@ -1331,7 +1345,6 @@ var SITES = [
   manualSite("Hashnode","blog","https://{u}.hashnode.dev"),
   manualSite("Bandcamp","music","https://{u}.bandcamp.com"),
   manualSite("itch.io","gaming","https://{u}.itch.io"),
-  manualSite("Roblox","gaming","https://www.roblox.com/search/users?keyword={u}"),
   manualSite("Steam","gaming","https://steamcommunity.com/id/{u}"),
   manualSite("PlayStation (PSNProfiles)","gaming","https://psnprofiles.com/{u}"),
   manualSite("Behance","art","https://www.behance.net/{u}"),
@@ -1361,7 +1374,7 @@ var SITES = [
   manualSite("Trello","business","https://trello.com/{u}"),
   /* expansion: more platforms (APIs where they allow browser checks) */
   apiSite("Bitbucket","coding","https://bitbucket.org/{u}/","https://api.bitbucket.org/2.0/users/{u}"),
-  site("Roblox (API)","gaming",function(u){return "https://www.roblox.com/search/users?keyword="+encodeURIComponent(u);},
+  site("Roblox","gaming",function(u){return "https://www.roblox.com/search/users?keyword="+encodeURIComponent(u);},
     function(u){ return jsonCheck("https://users.roblox.com/v1/usernames/users",function(st,d){
         if(st!==200||!d||!Array.isArray(d.data)) return "uncertain";
         return d.data.length?"found":"not_found"; },
@@ -1372,7 +1385,11 @@ var SITES = [
         if(st===404||(d&&d.errors)) return "not_found"; return "uncertain"; },
       {method:"POST",headers:{"Content-Type":"application/json"},
        body:JSON.stringify({query:"query($n:String){User(name:$n){id}}",variables:{n:u}})}); }),
-  apiSite("iNaturalist","misc","https://www.inaturalist.org/people/{u}","https://api.inaturalist.org/v1/users/autocomplete?q={u}"),
+  site("iNaturalist","misc",function(u){return "https://www.inaturalist.org/people/"+encodeURIComponent(u);},
+    function(u){ return jsonCheck("https://api.inaturalist.org/v1/users/autocomplete?q="+encodeURIComponent(u),
+      function(st,d){ if(st!==200||!d||!Array.isArray(d.results)) return "uncertain";
+        var exact = d.results.some(function(x){ return String(x.login||"").toLowerCase()===u.toLowerCase(); });
+        return exact?"found":"not_found"; }); }),
   imgSite("Fandom","misc","https://{u}.fandom.com","https://{u}.fandom.com/favicon.ico"),
   imgSite("Notion Site","blog","https://{u}.notion.site","https://{u}.notion.site/favicon.ico"),
   imgSite("Webflow","blog","https://{u}.webflow.io","https://{u}.webflow.io/favicon.ico"),
@@ -1408,15 +1425,12 @@ var SITES = [
   manualSite("BoardGameGeek","gaming","https://boardgamegeek.com/user/{u}"),
   manualSite("Untappd","misc","https://untappd.com/user/{u}"),
   manualSite("Geocaching","misc","https://www.geocaching.com/p/?u={u}"),
-  manualSite("Figma Community","art","https://www.figma.com/@{u}"),
   manualSite("Sketchfab","art","https://sketchfab.com/{u}"),
   manualSite("500px","art","https://500px.com/p/{u}"),
   manualSite("Unsplash","art","https://unsplash.com/@{u}"),
   manualSite("Pexels","art","https://www.pexels.com/@{u}/"),
-  manualSite("Mixcloud Live","music","https://www.mixcloud.com/{u}/"),
   manualSite("Audius","music","https://audius.co/{u}"),
-  manualSite("Genius","music","https://genius.com/{u}"),
-  manualSite("VK Music","music","https://vk.com/{u}")
+  manualSite("Genius","music","https://genius.com/{u}")
 ];
 function wikiCheck(host, u){
   return jsonCheck("https://"+host+"/w/api.php?action=query&list=users&ususers="+
@@ -1453,6 +1467,7 @@ function checkUsername(raw, onProgress){
     var found = results.filter(function(r){ return r.status==="found"; });
     var notFound = results.filter(function(r){ return r.status==="not_found"; });
     var uncertain = results.filter(function(r){ return r.status==="uncertain"; });
+    var manual = results.filter(function(r){ return r.status==="manual"; });
     var cats = {};
     results.forEach(function(r){
       if(!cats[r.cat]) cats[r.cat] = {cat:r.cat, found:0, total:0};
@@ -1463,7 +1478,8 @@ function checkUsername(raw, onProgress){
     return {
       username: username, sites: results, totalSites: results.length,
       foundCount: found.length, notFoundCount: notFound.length,
-      uncertainCount: uncertain.length,
+      uncertainCount: uncertain.length, manualCount: manual.length,
+      checkedCount: found.length + notFound.length + uncertain.length,
       exposureScore: decided ? Math.round(found.length/decided*100) : 0,
       categories: Object.keys(cats).map(function(k){ return cats[k]; })
         .sort(function(a,b){ return b.found-a.found; }),
@@ -1474,12 +1490,13 @@ function checkUsername(raw, onProgress){
 var USER_STATUS = {
   found:{word:"موجود",color:"var(--good)",icon:"check-circle"},
   not_found:{word:"غير موجود",color:"var(--faint)",icon:"x-circle"},
-  uncertain:{word:"غير مؤكد",color:"var(--warn)",icon:"help-circle"}
+  uncertain:{word:"غير مؤكد",color:"var(--warn)",icon:"help-circle"},
+  manual:{word:"تحقق يدوي",color:"var(--info)",icon:"external"}
 };
 function renderUsername(r){
   var reportText = [
     "تقرير فحص اسم المستخدم — " + r.username,
-    "موجود في " + r.foundCount + " موقع من أصل " + r.totalSites + " (غير مؤكد: " + r.uncertainCount + ")",
+    "موجود في " + r.foundCount + " من " + r.checkedCount + " موقعاً فُحص آلياً (غير مؤكد: " + r.uncertainCount + "، تحقق يدوي: " + r.manualCount + ")",
     "الحسابات الموجودة:",
     r.sites.filter(function(s){ return s.status==="found"; })
       .map(function(s){ return "- "+s.name+": "+s.url; }).join("\n"),
@@ -1490,14 +1507,14 @@ function renderUsername(r){
   html += reveal('<p class="result-kicker">'+icon("at-sign",16)+'نتيجة فحص <span class="ltr mono" style="color:var(--dim)">@'+esc(r.username)+'</span></p>',0);
   html += verdictBanner({
     icon:"user-search", color:r.foundCount>0?"var(--warn)":"var(--good)",
-    chipWord:r.foundCount>0?"الاسم مستخدم":"الاسم غير موجود",
-    headline:'الاسم موجود في <span class="mono">'+r.foundCount+'</span> موقع من '+r.totalSites,
-    sub:"«غير مؤكد» تعني أن الموقع يحجب الفحص الآلي، ولا نخمّن — اضغط أي موقع للتحقق يدوياً. ووجود نفس الاسم لا يعني أنه نفس الشخص."
+    chipWord:r.foundCount>0?"الاسم مستخدم":"لم نجده آلياً",
+    headline:'الاسم موجود في <span class="mono">'+r.foundCount+'</span> من '+r.checkedCount+' موقعاً فحصناه آلياً',
+    sub:"فحصنا آلياً "+r.checkedCount+" منصة تسمح بذلك. «غير مؤكد» ("+r.uncertainCount+") حجب الفحص، و«تحقق يدوي» ("+r.manualCount+") منصات لا تسمح بالفحص الآلي أصلاً — اضغطها لتتحقق بنفسك، ولا نخمّن. ووجود نفس الاسم لا يعني أنه نفس الشخص."
   });
   html += '<div class="counters c3">'
     + bigCounter({icon:"check-circle",label:"موجود",value:r.foundCount,delay:120,color:"var(--good)",caption:"حساب بهذا الاسم"})
     + bigCounter({icon:"x-circle",label:"غير موجود",value:r.notFoundCount,delay:240,color:"var(--dim)",caption:"لا حساب بهذا الاسم"})
-    + bigCounter({icon:"help-circle",label:"غير مؤكد",value:r.uncertainCount,delay:360,color:"var(--warn)",caption:"الموقع يحجب الفحص"})
+    + bigCounter({icon:"help-circle",label:"غير مؤكد + يدوي",value:r.uncertainCount + r.manualCount,delay:360,color:"var(--warn)",caption:"يحتاج تحققك اليدوي بالرابط"})
     + '</div>';
   html += reveal('<div class="spread-head">'+disc("gauge","var(--accent)",38,20)
     +'<span class="lbl">درجة الانتشار</span>'
@@ -1530,6 +1547,7 @@ function renderUsername(r){
     var defs = [
       ["found","الموجودة ("+r.foundCount+")","check-circle","var(--good)"],
       ["uncertain","غير المؤكدة ("+r.uncertainCount+")","help-circle","var(--warn)"],
+      ["manual","تحقق يدوي ("+r.manualCount+")","external","var(--info)"],
       ["not_found","غير الموجودة ("+r.notFoundCount+")","x-circle","var(--faint)"],
       ["all","الكل ("+r.totalSites+")","layout-grid","var(--accent)"]
     ];
@@ -1570,8 +1588,9 @@ function renderUsername(r){
 }
 /* ================= website safety check =================
    Signals from the visitor's browser: HTTPS reachability, DNS (Google DoH),
-   RDAP domain registration, OpenPhish phishing feed, SURBL/Spamhaus DBL
-   blocklists via DNS, and Tranco popularity rank. */
+   RDAP domain registration, OpenPhish phishing feed, and Tranco
+   popularity rank. (Spamhaus/SURBL blocklists are NOT used: public DNS
+   resolvers are blocked by them, so their answers would be fake.) */
 var openPhishPromise = null;
 function openPhishHosts(){
   if(!openPhishPromise){
@@ -1616,22 +1635,6 @@ function rdapFor(domain){
     return attempt(0);
   });
 }
-function blocklistCheck(domain, zone){
-  return doh(domain + "." + zone, "A").then(function(d){
-    if(!d) return null;
-    if(d.Status === 3) return false; /* NXDOMAIN: not listed */
-    var answers = Array.isArray(d.Answer) ? d.Answer : [];
-    for(var i=0;i<answers.length;i++){
-      var m = /^127\.0\.0\.(\d+)$/.exec(String(answers[i].data || ""));
-      if(m){
-        var code = Number(m[1]);
-        if(code >= 2) return true;
-        return null; /* query refused/unknown code */
-      }
-    }
-    return answers.length ? null : false;
-  });
-}
 var BRAND_WORDS = ["paypal","apple","amazon","netflix","microsoft","google","facebook","instagram",
   "whatsapp","binance","coinbase","stc","rajhi","alinma","riyadbank","snb","absher","nafath",
   "bank","login","verify","secure","account","wallet","support","official","free","prize","gift"];
@@ -1666,26 +1669,30 @@ function checkWebsite(raw){
 
   return Promise.all([
     httpsCheck,
-    dohAnswers(domain, "A"), dohAnswers(domain, "AAAA"),
+    dohState(domain, "A"), dohState(domain, "AAAA"),
     dohAnswers(domain, "NS"), dohAnswers(domain, "MX"),
-    dohAnswers(domain, "TXT"), dohAnswers("_dmarc." + domain, "TXT"),
+    dohState(domain, "TXT"), dohState("_dmarc." + domain, "TXT"),
     openPhishHosts(),
     fetchJson("https://tranco-list.eu/api/ranks/domain/" + encodeURIComponent(domain), 10000)
-      .then(function(r){ return r.data; }).catch(function(){ return null; }),
-    isIp ? Promise.resolve(null) : rdapFor(domain),
-    isIp ? Promise.resolve(null) : blocklistCheck(domain, "multi.surbl.org"),
-    isIp ? Promise.resolve(null) : blocklistCheck(domain, "dbl.spamhaus.org")
+      .then(function(r){ return r; }).catch(function(){ return null; }),
+    isIp ? Promise.resolve(null) : rdapFor(domain)
   ]).then(function(res){
-    var httpsOk = res[0], aRecs = res[1], aaaaRecs = res[2], nsRecs = res[3], mxRecs = res[4],
-        txtRecs = res[5], dmarcRecs = res[6], phishHosts = res[7], tranco = res[8],
-        rdap = res[9], surbl = res[10], dbl = res[11];
+    var httpsOk = res[0], aSt = res[1], aaaaSt = res[2], nsRecs = res[3], mxRecs = res[4],
+        txtSt = res[5], dmarcSt = res[6], phishHosts = res[7], trancoRes = res[8],
+        rdap = res[9];
+    var aRecs = aSt.answers, aaaaRecs = aaaaSt.answers;
+    var txtRecs = txtSt.answers, dmarcRecs = dmarcSt.answers;
+    var dnsKnown = aSt.ok || aaaaSt.ok;
     var dnsOk = aRecs.length + aaaaRecs.length > 0;
     var spf = txtRecs.some(function(t){ return /v=spf1/i.test(t); });
     var dmarc = dmarcRecs.some(function(t){ return /v=dmarc1/i.test(t); });
     var phishListed = phishHosts ? !!(phishHosts[host] || phishHosts[domain] || phishHosts["www."+domain]) : null;
-    var rank = null;
-    if(tranco && Array.isArray(tranco.ranks) && tranco.ranks.length && typeof tranco.ranks[0].rank === "number"){
-      rank = tranco.ranks[0].rank;
+    var rank = null, rankKnown = false;
+    if(trancoRes && trancoRes.status === 200 && trancoRes.data && Array.isArray(trancoRes.data.ranks)){
+      rankKnown = true;
+      if(trancoRes.data.ranks.length && typeof trancoRes.data.ranks[0].rank === "number"){
+        rank = trancoRes.data.ranks[0].rank;
+      }
     }
     var registeredAt = null, expiresAt = null, registrar = null;
     if(rdap){
@@ -1706,42 +1713,30 @@ function checkWebsite(raw){
     var ageDays = registeredAt ? Math.floor((Date.now() - new Date(registeredAt).getTime()) / 86400000) : null;
     if(ageDays !== null && (isNaN(ageDays) || ageDays < 0)) ageDays = null;
 
-    var signals = [], score = 100;
+    var signals = [], score = 100, unknownCount = 0;
     function signal(label, iconName, status, detail, points){
       signals.push({label:label, icon:iconName, status:status, detail:detail, points:points || 0});
       score += points || 0;
     }
     /* phishing feed */
     if(phishListed === true){
-      signal("قائمة التصيّد OpenPhish","flag","bad",
-        "هذا النطاق موجود حالياً في قائمة مواقع التصيّد المعروفة. لا تُدخل فيه أي بيانات.",-70);
+      signal("بلاغات التصيّد OpenPhish","flag","bad",
+        "هذا النطاق موجود حالياً في قائمة OpenPhish لمواقع التصيّد المبلّغ عنها. لا تُدخل فيه أي بيانات.",-70);
     } else if(phishListed === false){
-      signal("قائمة التصيّد OpenPhish","flag","good",
-        "النطاق غير موجود في قائمة مواقع التصيّد المعروفة حالياً.",0);
+      signal("بلاغات التصيّد OpenPhish","flag","good",
+        "النطاق غير موجود في قائمة OpenPhish الحالية. القائمة صغيرة وحديثة، فغيابه عنها لا يثبت الأمان وحده.",0);
     } else {
-      signal("قائمة التصيّد OpenPhish","flag","info",
-        "تعذّر جلب قائمة التصيّد الآن، فلم تُحتسب هذه الإشارة.",0);
-    }
-    /* blocklists */
-    var listed = (surbl === true || dbl === true);
-    var blKnown = (surbl !== null || dbl !== null);
-    if(listed){
-      signal("قوائم الحظر SURBL / Spamhaus","ban","bad",
-        "النطاق مدرج في قوائم حظر تُستخدم لحجب الرسائل والمواقع المسيئة.",-40);
-    } else if(blKnown){
-      signal("قوائم الحظر SURBL / Spamhaus","ban","good",
-        "النطاق غير مدرج في قوائم الحظر المعروفة.",0);
-    } else {
-      signal("قوائم الحظر SURBL / Spamhaus","ban","info",
-        "تعذّر التحقق من قوائم الحظر الآن، فلم تُحتسب هذه الإشارة.",0);
+      unknownCount++;
+      signal("بلاغات التصيّد OpenPhish","flag","info",
+        "تعذّر جلب قائمة التصيّد الآن، فهذه الإشارة غير مؤكدة ولم تُحتسب.",0);
     }
     /* https */
     if(httpsOk){
-      signal("شهادة الأمان HTTPS","lock","good",
-        "الموقع يرد عبر اتصال مشفّر HTTPS بشهادة صالحة.",0);
+      signal("الاتصال المشفر HTTPS","lock","good",
+        "متصفحك اتصل بالموقع عبر HTTPS وقبل شهادته. هذا يثبت تشفير الاتصال، لا صدق صاحب الموقع.",0);
     } else {
-      signal("شهادة الأمان HTTPS","lock-open","bad",
-        "تعذّر الاتصال بالموقع عبر HTTPS. قد تكون الشهادة غير صالحة أو الموقع متوقفاً — لا تُدخل بيانات دفع.",-35);
+      signal("الاتصال المشفر HTTPS","lock-open","bad",
+        "تعذّر على متصفحك الاتصال بالموقع عبر HTTPS الآن. قد تكون الشهادة غير صالحة، أو الموقع متوقفاً، أو يحجب الاتصال — لا تُدخل بيانات دفع حتى يتضح.",-30);
     }
     if(givenHttp){
       signal("الرابط الذي أدخلته","lock-open","warn",
@@ -1751,14 +1746,19 @@ function checkWebsite(raw){
     if(dnsOk){
       signal("سجلات DNS","server","good",
         "النطاق يشير إلى خادم فعلي (" + aRecs.concat(aaaaRecs).join("، ") + ").",0);
+    } else if(!dnsKnown){
+      unknownCount++;
+      signal("سجلات DNS","server","info",
+        "تعذّر سؤال DNS الآن، فهذه الإشارة غير مؤكدة ولم تُحتسب.",0);
     } else {
       signal("سجلات DNS","server","bad",
-        "النطاق لا يشير إلى أي خادم. موقع لا يعمل فعلياً أو نطاق وهمي.",-30);
+        "النطاق لا يشير إلى أي خادم في سجلات DNS. موقع لا يعمل فعلياً أو نطاق بلا استضافة.",-30);
     }
     /* age */
     if(ageDays === null){
+      unknownCount++;
       signal("عمر النطاق","calendar-clock","info",
-        "تعذّر جلب تاريخ تسجيل النطاق من سجلات RDAP الآن، فلم تُحتسب هذه الإشارة.",0);
+        "تعذّر جلب تاريخ تسجيل النطاق من سجلات RDAP الآن، فهذه الإشارة غير مؤكدة ولم تُحتسب.",0);
     } else if(ageDays < 30){
       signal("عمر النطاق","calendar-clock","bad",
         "النطاق مسجّل منذ " + ageDays + " يوم فقط. مواقع الاحتيال تُنشأ وتُهجر بسرعة.",-25);
@@ -1782,9 +1782,13 @@ function checkWebsite(raw){
     } else if(rank !== null){
       signal("شعبية الموقع عالمياً","users","info",
         "الموقع له حضور محدود عالمياً (ترتيبه " + fmtNum(rank) + " في قائمة Tranco).",-3);
-    } else {
+    } else if(rankKnown){
       signal("شعبية الموقع عالمياً","users","warn",
-        "الموقع غير معروف في قوائم المواقع الأكثر زيارة. ليس دليل خطر وحده، لكنه يستحق الحذر.",-8);
+        "الموقع غير موجود في قائمة Tranco للمواقع الأكثر زيارة. ليس دليل خطر وحده، لكنه يستحق الحذر.",-8);
+    } else {
+      unknownCount++;
+      signal("شعبية الموقع عالمياً","users","info",
+        "تعذّر جلب ترتيب الشعبية الآن، فهذه الإشارة غير مؤكدة ولم تُحتسب.",0);
     }
     /* name heuristics */
     var label = domain.split(".")[0];
@@ -1802,7 +1806,7 @@ function checkWebsite(raw){
         "النطاق يستخدم ترميز Punycode الذي قد يخفي حروفاً تشبه حروف مواقع معروفة.",-15);
     } else if(brandHit){
       signal("شكل الرابط","alert-triangle","warn",
-        "اسم النطاق يحتوي كلمة «" + brandHit + "» دون أن يكون الموقع الرسمي لها — انتبه لمحاولات الانتحال.",-18);
+        "اسم النطاق يحتوي كلمة «" + brandHit + "». إن كان يدّعي أنه الجهة نفسها، قارن نطاقه بالنطاق الرسمي حرفاً بحرف قبل أي بيانات.",-18);
     } else if(RISKY_TLDS.indexOf(tld) >= 0){
       signal("شكل الرابط","alert-triangle","warn",
         "امتداد النطاق (." + tld + ") رخيص ويُستخدم بكثرة في مواقع الاحتيال.",-8);
@@ -1823,7 +1827,11 @@ function checkWebsite(raw){
         "الرابط يمر عبر نطاقات فرعية كثيرة، وهو ما يُستخدم لإخفاء النطاق الحقيقي.",-8);
     }
     /* mail protection */
-    if(spf && dmarc){
+    if(!txtSt.ok && !dmarcSt.ok){
+      unknownCount++;
+      signal("حماية بريد النطاق","mail-warning","info",
+        "تعذّر سؤال DNS عن سجلات SPF وDMARC الآن، فهذه الإشارة غير مؤكدة.",0);
+    } else if(spf && dmarc){
       signal("حماية بريد النطاق","mail-check","good",
         "النطاق يحمي بريده بسجلّي SPF وDMARC ضد انتحال الرسائل.",0);
     } else {
@@ -1838,25 +1846,26 @@ function checkWebsite(raw){
       }
     }
     score = Math.max(0, Math.min(100, Math.round(score)));
-    if(rank !== null && rank <= 100 && !listed && phishListed !== true && httpsOk){
-      score = Math.max(score, 92);
-    }
+    /* unknown key signals cap the score: absence of evidence is not safety */
+    if(unknownCount > 0) score = Math.min(score, 74);
+    if(phishListed === true) score = Math.min(score, 20);
     return {
       domain:domain, host:host, httpsOk:httpsOk, safetyScore:score,
       ageDays:ageDays, registeredAt:registeredAt, expiresAt:expiresAt, registrar:registrar,
-      phishListed:phishListed, blocklisted:listed, rank:rank,
-      dns:{a:aRecs, aaaa:aaaaRecs, ns:nsRecs, mx:mxRecs, spf:spf, dmarc:dmarc},
+      phishListed:phishListed, rank:rank, rankKnown:rankKnown, unknownCount:unknownCount,
+      dns:{a:aRecs, aaaa:aaaaRecs, ns:nsRecs, mx:mxRecs, spf:spf, dmarc:dmarc,
+        known:dnsKnown, mailKnown:txtSt.ok || dmarcSt.ok},
       signals:signals, checkedAt:new Date().toISOString()
     };
   });
 }
 function renderWebsite(r){
-  var verdict = r.safetyScore>=75 ? "آمن" : r.safetyScore>=45 ? "مشبوه" : "خطير";
-  var vColor = verdict==="آمن" ? "var(--good)" : verdict==="مشبوه" ? "var(--warn)" : "var(--bad)";
-  var vIcon = verdict==="آمن" ? "shield-check" : verdict==="مشبوه" ? "shield-alert" : "shield-x";
+  var verdict = r.safetyScore>=75 ? "مؤشرات مطمئنة" : r.safetyScore>=45 ? "مشبوه" : "خطير";
+  var vColor = verdict==="مؤشرات مطمئنة" ? "var(--good)" : verdict==="مشبوه" ? "var(--warn)" : "var(--bad)";
+  var vIcon = verdict==="مؤشرات مطمئنة" ? "shield-check" : verdict==="مشبوه" ? "shield-alert" : "shield-x";
   var ageText = r.ageDays===null ? "غير معروف" : r.ageDays<365 ? r.ageDays+" يوم" : (r.ageDays/365).toFixed(1)+" سنة";
   var ageStatus = r.ageDays===null ? "info" : r.ageDays<30 ? "bad" : r.ageDays<365 ? "warn" : "good";
-  var ageWord = r.ageDays===null ? "غير معروف" : r.ageDays<30 ? "جديد جداً" : r.ageDays<365 ? "حديث" : "قديم وموثوق";
+  var ageWord = r.ageDays===null ? "غير معروف" : r.ageDays<30 ? "جديد جداً" : r.ageDays<365 ? "حديث" : "قديم";
   var reportText = [
     "تقرير فحص أمان موقع — " + r.domain,
     "الحكم: " + verdict + " — درجة الأمان: " + r.safetyScore + "/100",
@@ -1870,38 +1879,38 @@ function renderWebsite(r){
   html += verdictBanner({
     icon:vIcon, color:vColor, pulse:verdict==="خطير", chipWord:verdict,
     headline:'<span class="ltr" style="display:block;text-align:left">'+extLink("https://"+r.domain, r.domain)+'</span>',
-    sub: verdict==="آمن"
+    sub: verdict==="مؤشرات مطمئنة"
       ? "المؤشرات مطمئنة. يبقى التأكد من كتابة النطاق حرفاً بحرف قبل إدخال بيانات دفع."
       : verdict==="مشبوه"
         ? "راجع الإشارات بالأسفل قبل الشراء أو إدخال كلمات سر أو بيانات بطاقة."
         : "مؤشرات خطر قوية. لا تُدخل أي بيانات في هذا الموقع."
   });
   html += '<div class="counters" style="grid-template-columns:1fr">'
-    + bigCounter({icon:"gauge",label:"درجة الأمان",value:r.safetyScore,suffix:"/ 100",delay:140,
-        color:vColor,caption:"الحكم: "+verdict+" — درجة شاملة من إشارات حقيقية موضحة بالأسفل"})
+    + bigCounter({icon:"gauge",label:"درجة الأمان التقديرية",value:r.safetyScore,suffix:"/ 100",delay:140,
+        color:vColor,caption:"الحكم: "+verdict+" — درجة تقديرية من الإشارات الموضحة بالأسفل"+(r.unknownCount?"، و"+r.unknownCount+" إشارة غير مؤكدة خفضت سقفها":"")})
     + '</div>';
   html += meter(r.safetyScore, vColor, "مقياس الأمان", 260);
   html += reveal('<div class="facts">'
-    + factRow({icon:r.httpsOk?"lock":"lock-open",label:"شهادة الأمان",
-        status:r.httpsOk?"good":"bad",statusWord:r.httpsOk?"سليم":"خطر",
+    + factRow({icon:r.httpsOk?"lock":"lock-open",label:"الاتصال المشفر HTTPS",
+        status:r.httpsOk?"good":"bad",statusWord:r.httpsOk?"يعمل":"تعذّر",
         color:r.httpsOk?"var(--good)":"var(--bad)",
         value:r.httpsOk?"HTTPS مفعّل":"غير مؤكدة"})
     + factRow({icon:"calendar-clock",label:"عمر النطاق",status:ageStatus,statusWord:ageWord,
         color:STATUS[ageStatus].color,value:ageText})
-    + factRow({icon:"flag",label:"بلاغات الاحتيال",
+    + factRow({icon:"flag",label:"بلاغات التصيّد OpenPhish",
         status:r.phishListed===true?"bad":r.phishListed===false?"good":"info",
-        statusWord:r.phishListed===true?"خطر":r.phishListed===false?"سليم":"غير معروف",
+        statusWord:r.phishListed===true?"خطر":r.phishListed===false?"لا بلاغ":"غير معروف",
         color:r.phishListed===true?"var(--bad)":r.phishListed===false?"var(--good)":"var(--info)",
         value:r.phishListed===true?'<span style="color:var(--bad)">مدرج في قائمة تصيّد معروفة</span>'
           :r.phishListed===false?"لا بلاغات تصيّد معروفة":"تعذّر التحقق الآن"})
-    + factRow({icon:"ban",label:"قوائم الحظر",
-        status:r.blocklisted?"bad":"good",statusWord:r.blocklisted?"خطر":"سليم",
-        color:r.blocklisted?"var(--bad)":"var(--good)",
-        value:r.blocklisted?"مدرج في قوائم حظر":"غير مدرج في قوائم الحظر"})
+    + factRow({icon:"list-checks",label:"إشارات غير مؤكدة",
+        status:r.unknownCount?"warn":"good",statusWord:r.unknownCount?"تنبيه":"مكتملة",
+        color:r.unknownCount?"var(--warn)":"var(--good)",
+        value:r.unknownCount?r.unknownCount+" إشارة تعذّر التحقق منها الآن":"كل الإشارات تحققنا منها"})
     + factRow({icon:"users",label:"الشعبية عالمياً",
-        status:r.rank!==null?"good":"warn",statusWord:r.rank!==null?"معروف":"غير معروف",
-        color:r.rank!==null?"var(--good)":"var(--warn)",
-        value:r.rank!==null?'ترتيبه <span class="mono">'+fmtNum(r.rank)+'</span> عالمياً':"لا حضور معروف"})
+        status:r.rank!==null?"good":r.rankKnown?"warn":"info",statusWord:r.rank!==null?"معروف":r.rankKnown?"غير معروف":"غير مؤكد",
+        color:r.rank!==null?"var(--good)":r.rankKnown?"var(--warn)":"var(--info)",
+        value:r.rank!==null?'ترتيبه <span class="mono">'+fmtNum(r.rank)+'</span> عالمياً':r.rankKnown?"غير موجود في قائمة Tranco":"تعذّر جلب الترتيب"})
     + '</div>', 340);
   html += reportActions(reportText, "website-report.txt");
   html += '<div class="section">' + sectionTitle("list-checks","إشارات الأمان — واحدة واحدة");
@@ -1927,20 +1936,21 @@ function renderWebsite(r){
     + icon("history",17)+'<span>بيانات النطاق الرسمية في ICANN</span>'+icon("external",15)+'</a>'
     + '</div><div style="margin-top:2.5rem" class="dns-col">'
     + sectionTitle("server","سجلات DNS")
-    + factRow({icon:"server",label:"عناوين الخادم",value:'<span class="ltr mono" style="font-size:.875rem">'+esc(r.dns.a.concat(r.dns.aaaa).join("، ")||"لا يوجد")+'</span>'})
+    + factRow({icon:"server",label:"عناوين الخادم",value:'<span class="ltr mono" style="font-size:.875rem">'+esc(r.dns.a.concat(r.dns.aaaa).join("، ")||(r.dns.known?"لا يوجد":"تعذّر التحقق"))+'</span>'})
     + factRow({icon:"globe",label:"خوادم الأسماء",value:'<span class="ltr mono" style="font-size:.875rem">'+esc(r.dns.ns.map(function(x){return x.replace(/\.$/,"");}).join("، ")||"غير معروفة")+'</span>'})
-    + factRow({icon:"mail",label:"بريد النطاق",value:'<span class="ltr mono" style="font-size:.875rem">'+esc(r.dns.mx.map(function(x){return x.replace(/^\d+\s+/,"").replace(/\.$/,"");}).join("، ")||"لا يوجد")+'</span>'})
+    + factRow({icon:"mail",label:"بريد النطاق",value:'<span class="ltr mono" style="font-size:.875rem">'+esc(r.dns.mx.map(function(x){return x.replace(/^\d+\s+/,"").replace(/\.$/,"");}).join("، ")||(r.dns.known?"لا يوجد":"تعذّر التحقق"))+'</span>'})
     + factRow({icon:(r.dns.spf&&r.dns.dmarc)?"shield-check":"shield-alert",label:"حماية البريد",
-        status:(r.dns.spf&&r.dns.dmarc)?"good":"warn",
-        statusWord:(r.dns.spf&&r.dns.dmarc)?"محمي":"ناقصة",
-        color:(r.dns.spf&&r.dns.dmarc)?"var(--good)":"var(--warn)",
-        value:"SPF "+(r.dns.spf?"موجود":"غير موجود")+" · DMARC "+(r.dns.dmarc?"موجود":"غير موجود")})
+        status:!r.dns.mailKnown?"info":(r.dns.spf&&r.dns.dmarc)?"good":"warn",
+        statusWord:!r.dns.mailKnown?"غير مؤكد":(r.dns.spf&&r.dns.dmarc)?"محمي":"ناقصة",
+        color:!r.dns.mailKnown?"var(--info)":(r.dns.spf&&r.dns.dmarc)?"var(--good)":"var(--warn)",
+        value:r.dns.mailKnown
+          ? "SPF "+(r.dns.spf?"موجود":"غير موجود")+" · DMARC "+(r.dns.dmarc?"موجود":"غير موجود")
+          : "تعذّر التحقق الآن"})
     + '</div></div>';
   html += '<div class="section">' + sectionTitle("database","مصادر هذا الفحص")
     + sourceLinks([
       {label:"OpenPhish — بلاغات التصيّد", url:"https://openphish.com/", icon:"flag"},
-      {label:"SURBL — قوائم الحظر", url:"https://www.surbl.org/", icon:"ban"},
-      {label:"Spamhaus — قوائم الحظر", url:"https://www.spamhaus.org/", icon:"ban"},
+      {label:"Google DNS — سجلات DNS", url:"https://dns.google/", icon:"server"},
       {label:"Tranco — ترتيب الشعبية", url:"https://tranco-list.eu/", icon:"users"},
       {label:"ICANN — بيانات النطاق", url:"https://lookup.icann.org/rdap/domain/"+encodeURIComponent(r.domain), icon:"history"}
     ]) + '</div>';
@@ -1952,10 +1962,10 @@ var TOOLS = [
    hint:"هل ظهر بريدك في تسريبات معروفة؟ أين، ومتى، وما الذي تسرّب معه.",
    hintEn:"Has your email appeared in known data breaches? Where, when, and what leaked with it."},
   {id:"username",label:"اسم مستخدم",labelEn:"Username",icon:"at-sign",placeholder:"username",inputMode:"text",
-   hint:"نفحص اسم المستخدم في " + SITES.length + " موقعاً ونعرض أين يوجد حساب بهذا الاسم.",
+   hint:"نفحص اسم المستخدم آلياً في المنصات التي تسمح، ونعطيك روابط التحقق اليدوي لبقيتها (" + SITES.length + " منصة إجمالاً) دون تخمين.",
    hintEn:"We check the username across " + SITES.length + " sites and show where an account exists."},
   {id:"website",label:"موقع",labelEn:"Website",icon:"globe",placeholder:"example.com",inputMode:"url",
-   hint:"هل هذا الموقع آمن؟ شهادة الأمان، عمر النطاق، وبلاغات الاحتيال عنه.",
+   hint:"ما مؤشرات هذا الموقع؟ اتصاله المشفر وعمر نطاقه وبلاغات التصيّد عنه، بدرجة تقديرية مفسّرة.",
    hintEn:"Is this website safe? HTTPS, domain age, and phishing reports."}
 ];
 var LOADING_STEPS = {
@@ -1965,14 +1975,14 @@ var LOADING_STEPS = {
     {label:"حساب درجة الخطر",icon:"gauge"}
   ],
   username:[
-    {label:"بدء الفحص في " + SITES.length + " موقعاً",icon:"globe"},
+    {label:"بدء الفحص الآلي في المنصات المسموحة",icon:"globe"},
     {label:"انتظار ردود المنصات",icon:"hourglass"},
     {label:"تصنيف النتائج: موجود / غير موجود / غير مؤكد",icon:"list-checks"}
   ],
   website:[
     {label:"جلب بيانات النطاق",icon:"globe"},
     {label:"فحص شهادة الأمان وسجلات DNS",icon:"lock"},
-    {label:"مراجعة بلاغات الاحتيال وقوائم الحظر",icon:"flag"},
+    {label:"مراجعة بلاغات التصيّد والشعبية",icon:"flag"},
     {label:"حساب درجة الأمان",icon:"gauge"}
   ]
 };
@@ -1993,8 +2003,8 @@ document.querySelectorAll("[data-disc]").forEach(function(el){
 var HOW_DATA = {
   ar:[
     {icon:"scan-search",t:"اختر الأداة واكتب البيانات",d:"إيميل، اسم مستخدم، موقع، أو أي أداة من الأسفل. بدون حساب، وفحص كلمة السر اختياري وبتجزئة محلية."},
-    {icon:"radar",t:"نفحص من مصادر حقيقية",d:"قواعد تسريبات معروفة، " + SITES.length + " منصة، سجلات نطاقات وبلاغات احتيال — كلها من متصفحك."},
-    {icon:"shield-check",t:"حكم واضح وخطوات إصلاح",d:"درجة ونتيجة مفسّرة واحدة واحدة، مع ما يجب فعله الآن."}
+    {icon:"radar",t:"كل أداة بمصدرها وحدّها",d:"أدوات تسأل مصادر خارجية حقيقية (قواعد تسريبات، سجلات نطاقات، بلاغات تصيّد)، وأدوات تحليل محلي على جهازك، وأدلة روابط رسمية — ونوع كل أداة مكتوب فوقها قبل أن تبدأ."},
+    {icon:"shield-check",t:"نتيجة مفسّرة وخطوات إصلاح",d:"كل إشارة موضحة واحدة واحدة، وما تعذّر التحقق منه يُقال إنه غير مؤكد ولا يُخمّن، مع ما يجب فعله الآن."}
   ],
   en:[
     {icon:"scan-search",t:"Pick a tool and enter the data",d:"Email, username, website, or any tool below. No account, no password."},
@@ -2030,8 +2040,8 @@ function renderHowLimits(){
       +'<div><div class="t">'+esc(s.t)+'</div><p class="d">'+esc(s.d)+'</p></div></div>';
   }).join("");
   els["sources-line"].textContent = lang === "en"
-    ? "Data sources: XposedOrNot and Have I Been Pwned (passwords, hashed locally), public platform APIs for usernames, RDAP/DNS records, OpenPhish, SURBL/Spamhaus blocklists, Tranco ranking and unshorten.me. Checks run in your browser; nothing you type is stored by us."
-    : "مصادر البيانات: XposedOrNot لتسريبات البريد، وHave I Been Pwned لكلمات السر بتجزئة محلية، وواجهات المنصات العامة لاسم المستخدم، وسجلات RDAP وDNS وقائمة OpenPhish وقوائم SURBL وSpamhaus وترتيب Tranco، وunshorten.me لفك الروابط المختصرة عند إتاحته. الفحص يتم من متصفحك مباشرة ولا يُحفظ شيء مما تكتبه عندنا، وسجلّك المحلي مقنّع وعلى جهازك فقط.";
+    ? "Data sources: XposedOrNot and Have I Been Pwned (passwords, hashed locally), public platform APIs for usernames, RDAP/DNS records, OpenPhish, Tranco ranking, CertSpotter certificate logs and unshorten.me. What you type goes from your browser only to the source named in the tool; no server of ours receives or stores it."
+    : "مصادر البيانات: XposedOrNot لتسريبات البريد، وHave I Been Pwned لكلمات السر بتجزئة محلية، وواجهات المنصات العامة لاسم المستخدم، وسجلات RDAP وDNS وقائمة OpenPhish وترتيب Tranco وسجلات شهادات CertSpotter، وunshorten.me لفك الروابط المختصرة. ما تكتبه يذهب من متصفحك إلى مصدر الفحص المذكور في الأداة فقط، ولا خادم عندنا يستلمه أو يحفظه؛ سجلّك المحلي مقنّع وعلى جهازك فقط.";
 }
 renderHowLimits();
 
@@ -2169,8 +2179,9 @@ els["check-form"].addEventListener("submit", function(e){
   var job;
   if(state.tool === "email"){
     job = checkEmail(value).then(function(r){
-      recordHistory("فحص إيميل", r.emailMasked, r.found ? ("ظهر في " + r.totalBreaches + " تسريب") : "نظيف", 100 - r.riskScore);
-      setSessionScore("email", "سلامة البريد من التسريبات", 100 - r.riskScore,
+      recordHistory("فحص إيميل", r.emailMasked, r.found ? ("ظهر في " + r.totalBreaches + " تسريب") : "لا تسريبات معروفة",
+        r.riskScore == null ? null : 100 - r.riskScore);
+      if(r.riskScore != null) setSessionScore("email", "سلامة البريد من التسريبات", 100 - r.riskScore,
         "غيّر كلمات السر المكررة وفعّل التحقق بخطوتين على بريدك.");
       return renderEmail(r);
     });
@@ -2267,7 +2278,7 @@ function copyToClipboard(text, btn, doneLabel){
   }
 }
 function scoreMeta(score){
-  if(score >= 75) return {word:"آمن", color:"var(--good)", icon:"shield-check"};
+  if(score >= 75) return {word:"مؤشرات مطمئنة", color:"var(--good)", icon:"shield-check"};
   if(score >= 45) return {word:"مشبوه", color:"var(--warn)", icon:"shield-alert"};
   return {word:"خطير", color:"var(--bad)", icon:"shield-x"};
 }
@@ -2584,8 +2595,14 @@ function analyzeLink(raw){
       brandHit = b;
     }
   });
-  if(brandHit) sig("اسم جهة معروفة في نطاق غريب", "badge-alert", "bad",
-    "الرابط يستخدم اسم «" + brandHit + "» لكن نطاقه " + domain + " ليس النطاق الرسمي المعروف لها.", 30);
+  if(brandHit){
+    var officialKnown = OFFICIAL_DOMAINS[brandHit];
+    sig("اسم جهة معروفة في نطاق غريب", "badge-alert", "bad",
+      officialKnown
+        ? "الرابط يستخدم اسم «" + brandHit + "» لكن نطاقه " + domain + " ليس نطاقها الرسمي المعروف (" + officialKnown + ")."
+        : "الرابط يستخدم اسم «" + brandHit + "» في نطاقه " + domain + ". إن ادّعى أنه الجهة نفسها، قارنه بنطاقها الرسمي حرفاً بحرف.",
+      30);
+  }
   var tld = domain.split(".").pop();
   if(RISKY_TLDS.indexOf(tld) >= 0) sig("امتداد نطاق رخيص", "alert-triangle", "warn", "امتداد ." + tld + " يُستخدم بكثرة في مواقع الاحتيال.", 10);
   var subs = host.split(".").length - domain.split(".").length;
@@ -2603,7 +2620,7 @@ function extractUrls(text){
   return m ? m : [];
 }
 var SCAM_PATTERNS = [
-  {re:/رمز التحقق|رمز التأكيد|كود التحقق|otp|one[- ]time|verification code/i, w:30, icon:"key", label:"طلب رمز تحقق", detail:"لا جهة رسمية تطلب رمز التحقق منك أبداً؛ من يطلبه يريد دخول حسابك."},
+  {re:/رمز التحقق|رمز التأكيد|كود التحقق|otp|one[- ]time|verification code/i, w:30, icon:"key", label:"طلب رمز تحقق", detail:"الجهات الرسمية لا تطلب رمز التحقق منك؛ من يطلبه يريد دخول حسابك."},
   {re:/سيتم إيقاف|سيُجمّد|سيتم تجميد|إيقاف حسابك|تعليق حسابك|حسابك مهدد|account (will be )?(suspended|locked|closed)/i, w:25, icon:"alert-octagon", label:"تهديد بإيقاف الحساب", detail:"التهديد بالإيقاف أسلوب ضغط كلاسيكي لدفعك للتصرف دون تفكير."},
   {re:/فوراً|خلال ساعة|خلال ٢٤|خلال 24|عاجل|urgent|immediately|act now|expires (today|soon)/i, w:15, icon:"timer", label:"استعجال وضغط وقت", detail:"الاستعجال يمنعك من التحقق. الجهات الرسمية لا تضغطك بهذا الشكل."},
   {re:/ربحت|فزت|جائزة|مبروك.*(ربح|فوز)|winner|you (have )?won|prize|gift card/i, w:25, icon:"gift", label:"جائزة أو ربح مفاجئ", detail:"جوائز لم تشارك فيها أصلاً هي طُعم لسرقة بياناتك أو مالك."},
@@ -2637,7 +2654,7 @@ function analyzeScamText(text, mode){
   if(mode === "job"){
     patterns = patterns.concat([
       {re:/راتب.*(يومي|أسبوعي)|دخل يومي|عمل من المنزل.*(سهل|بدون خبرة)|work from home.*easy|no experience/i, w:15, icon:"briefcase", label:"وظيفة سهلة براتب مغرٍ", detail:"راتب كبير مقابل عمل بسيط دون خبرة هو طُعم وظائف وهمية."},
-      {re:/ادفع.*(تأمين|رسوم تدريب|رسوم توظيف)|رسوم.*(مقابلة|توظيف)|pay.*(training|registration) fee/i, w:30, icon:"banknote", label:"رسوم قبل التوظيف", detail:"الجهات الحقيقية لا تطلب مالاً من المتقدم للوظيفة أبداً."},
+      {re:/ادفع.*(تأمين|رسوم تدريب|رسوم توظيف)|رسوم.*(مقابلة|توظيف)|pay.*(training|registration) fee/i, w:30, icon:"banknote", label:"رسوم قبل التوظيف", detail:"جهات التوظيف الحقيقية لا تطلب مالاً من المتقدم قبل التوظيف."},
       {re:/مهام بسيطة|تقييم منتجات|لايكات|likes|rate products|simple tasks/i, w:20, icon:"list-checks", label:"مهام مدفوعة وهمية", detail:"احتيال «المهام» يبدأ بمبالغ صغيرة ثم يطلب إيداعات أكبر."},
       {re:/عملات رقمية|كريبتو|تداول|فوركس|crypto|bitcoin|forex|trading signals/i, w:15, icon:"circle-dollar", label:"تداول وعملات رقمية", detail:"عروض التداول عبر الرسائل غير مرخصة غالباً وتخسر فيها مالك."},
       {re:/بدون سجل تجاري|بدون عقد|كاش فقط|no contract/i, w:10, icon:"file-warning", label:"بدون عقد أو سجل", detail:"غياب العقد والسجل التجاري يعني لا حماية لك عند النصب."}
@@ -2916,7 +2933,7 @@ function renderLinkCheck(root){
           : "علامات خطر قوية. لا تفتح الرابط ولا تُدخل فيه أي بيانات."
       });
       html += countersHtml([
-        {icon:"gauge", label:"درجة أمان الرابط", value:score, suffix:"/ 100", color:meta.color,
+        {icon:"gauge", label:"درجة أمان الرابط التقديرية", value:score, suffix:"/ 100", color:meta.color,
          caption:"الحكم: " + meta.word},
         {icon:"calendar-clock", label:"عمر النطاق", value:site.ageDays == null ? 0 : Math.min(site.ageDays, 9999),
          suffix: site.ageDays == null ? "" : "يوم",
@@ -3055,7 +3072,7 @@ function renderQrScan(root){
         var meta = scoreMeta(score);
         recordHistory("فحص QR", a.domain, meta.word + " — " + score + "/100", score);
         html += countersHtml([
-          {icon:"gauge", label:"درجة أمان رابط QR", value:score, suffix:"/ 100", color:meta.color,
+          {icon:"gauge", label:"درجة أمان رابط QR التقديرية", value:score, suffix:"/ 100", color:meta.color,
            caption:"الحكم: " + meta.word + " — النطاق " + a.domain}
         ]);
         html += meter(score, meta.color, "مقياس الأمان", 200);
@@ -3102,7 +3119,7 @@ function renderScamMsg(root){
         : "لم نجد أنماطاً معروفة، لكن أي طلب مال أو رمز تحقق يعني احتيالاً مهما بدت الرسالة رسمية."
     });
     html += countersHtml([
-      {icon:"gauge", label:"درجة خطر الرسالة", value:r.risk, suffix:"/ 100", color:meta.color,
+      {icon:"gauge", label:"مؤشرات خطر الرسالة", value:r.risk, suffix:"/ 100", color:meta.color,
        caption:"الحكم: " + meta.word},
       {icon:"message-warning", label:"علامات مكتشفة", value:r.signals.filter(function(s){ return s.status !== "good"; }).length,
        color:r.risk >= 35 ? "var(--warn)" : "var(--good)", caption:"علامة احتيال في نص الرسالة وروابطها"}
@@ -3146,7 +3163,7 @@ function renderJobAd(root){
       sub:"الوظائف والاستثمارات الحقيقية لا تطلب مالاً مقدماً ولا تضمن الربح ولا تتواصل عبر واتساب فقط."
     });
     html += countersHtml([
-      {icon:"gauge", label:"درجة خطر الإعلان", value:r.risk, suffix:"/ 100", color:meta.color, caption:"الحكم: " + meta.word},
+      {icon:"gauge", label:"مؤشرات خطر الإعلان", value:r.risk, suffix:"/ 100", color:meta.color, caption:"الحكم: " + meta.word},
       {icon:"briefcase", label:"علامات مكتشفة", value:r.signals.filter(function(s){ return s.status !== "good"; }).length,
        color:r.risk >= 35 ? "var(--warn)" : "var(--good)", caption:"علامة نصب في نص الإعلان"}
     ]);
@@ -3192,7 +3209,6 @@ function renderStore(root){
       else if(/magento/.test(cnames)) platform = "Magento";
       else if(/bigcommerce/.test(cnames)) platform = "BigCommerce";
       var score = Math.max(0, Math.min(site.safetyScore, 100 - a.risk));
-      if(platform) score = Math.min(100, score + 3);
       var meta = scoreMeta(score);
       recordHistory("فحص متجر", a.domain, meta.word + " — " + score + "/100", score);
       var report = ["تقرير فحص متجر — " + a.domain,
@@ -3208,10 +3224,11 @@ function renderStore(root){
           : "إشارات خطر قوية. لا تدفع في هذا المتجر."
       });
       html += countersHtml([
-        {icon:"gauge", label:"درجة أمان المتجر", value:score, suffix:"/ 100", color:meta.color, caption:"الحكم: " + meta.word},
+        {icon:"gauge", label:"درجة أمان المتجر التقديرية", value:score, suffix:"/ 100", color:meta.color, caption:"الحكم: " + meta.word},
         {icon:"calendar-clock", label:"عمر النطاق", value:site.ageDays == null ? 0 : Math.min(site.ageDays, 9999),
          suffix:site.ageDays == null ? "" : "يوم",
          color:site.ageDays == null ? "var(--faint)" : site.ageDays < 180 ? "var(--warn)" : "var(--good)",
+         display:site.ageDays == null ? "—" : null,
          caption:site.ageDays == null ? "تعذّر معرفة العمر" : "المتاجر الوهمية تعيش أياماً ثم تختفي"}
       ]);
       html += meter(score, meta.color, "مقياس الأمان", 300);
@@ -3223,14 +3240,14 @@ function renderStore(root){
           : "غير معروفة من سجلات DNS",
          status:platform ? "good" : "info", statusWord:platform ? "معروفة" : "غير مؤكدة",
          color:platform ? "var(--good)" : "var(--info)"},
-        {icon:site.httpsOk ? "lock" : "lock-open", label:"شهادة الدفع الآمن",
+        {icon:site.httpsOk ? "lock" : "lock-open", label:"الاتصال المشفر HTTPS",
          value:site.httpsOk ? "HTTPS مفعّل" : "غير مؤكدة",
-         status:site.httpsOk ? "good" : "bad", statusWord:site.httpsOk ? "سليم" : "خطر",
+         status:site.httpsOk ? "good" : "bad", statusWord:site.httpsOk ? "يعمل" : "تعذّر",
          color:site.httpsOk ? "var(--good)" : "var(--bad)"},
         {icon:"flag", label:"بلاغات التصيّد",
          value:site.phishListed === true ? "مدرج في قائمة تصيّد" : site.phishListed === false ? "لا بلاغات معروفة" : "تعذّر التحقق",
          status:site.phishListed === true ? "bad" : site.phishListed === false ? "good" : "info",
-         statusWord:site.phishListed === true ? "خطر" : site.phishListed === false ? "سليم" : "غير معروف",
+         statusWord:site.phishListed === true ? "خطر" : site.phishListed === false ? "لا بلاغ" : "غير معروف",
          color:site.phishListed === true ? "var(--bad)" : site.phishListed === false ? "var(--good)" : "var(--info)"}
       ]);
       html += signalsHtml(a.signals.concat(site.signals), "إشارات المتجر");
@@ -3250,10 +3267,10 @@ function renderStore(root){
   }, "جارٍ فحص المتجر…");
 }
 
-var DISPOSABLE_EXTRA = ["tempmail.net", "temp-mail.io", "10minutemail.net", "10minutemail.org", "guerrillamail.net", "guerrillamail.org", "grr.la", "yopmail.fr", "yopmail.net", "cool.fr.nf", "jetable.org", "nospam.ze.tc", "nomail.xl.cx", "mega.zik.dj", "speed.1s.fr", "courriel.fr.nf", "moncourrier.fr.nf", "monemail.fr.nf", "monmail.fr.nf", "inboxbear.com", "disposablemail.com", "mailnesia.com", "mailcatch.com", "mailexpire.com", "mailforspam.com", "mailinater.com", "mailnull.com", "mailsac.com", "mailtemp.info", "mailtothis.com", "mintemail.com", "mytemp.email", "nada.email", "nepwk.com", "noref.in", "nowmymail.com", "nwldx.com", "objectmail.com", "obobbo.com", "oneoffmail.com", "onewaymail.com", "online.ms", "opayq.com", "ordinaryamerican.net", "otherinbox.com", "ourklips.com", "outlawspam.com", "ovpn.to", "owlpic.com", "pancakemail.com", "paplease.com", "pcusers.otherinbox.com", "pjjkp.com", "plexolan.de", "poczta.onet.pl", "pookmail.com", "privacy.net", "privatdemail.net", "proxymail.eu", "prtnx.com", "put2.net", "putthisinyourspamdatabase.com", "qq.com", "quickinbox.com", "rcpt.at", "recode.me", "recursor.net", "regbypass.com", "rejectmail.com", "reliable-mail.com", "rhyta.com", "rmqkr.net", "royal.net", "rppkn.com", "rtrtr.com", "s0ny.net", "safe-mail.net", "safersignup.de", "safetymail.info", "safetypost.de", "sandelf.de", "saynotospams.com", "schafmail.de", "schmeissweg.tk", "schoolmail.com", "schrott-email.de", "secretemail.de", "secure-mail.biz", "selfdestructingmail.com", "sendspamhere.com", "senseless-entertainment.com", "services391.com", "sexforswingers.com", "sharedmailbox.org", "sharklasers.com", "shieldedmail.com", "shiftmail.com", "shitmail.me", "shmeriously.com", "shortmail.net", "sibmail.com", "sify.com", "signups.net", "sinnlos-mail.de", "slopsbox.com", "slushmail.com", "smashmail.de", "smellfear.com", "snakemail.com", "sneakemail.com", "snkmail.com", "sofimail.com", "sogetthis.com", "sohus.cn", "solvemail.info", "soodonims.com", "spam.la", "spam.su", "spam4.me", "spamail.de", "spamarrest.com", "spambob.com", "spambog.com", "spambog.de", "spambog.ru", "spambox.us", "spamcannon.com", "spamcannon.net", "spamcon.org", "spamcorptastic.com", "spamcowboy.com", "spamcowboy.net", "spamcowboy.org", "spamday.com", "spamex.com", "spamfree24.com", "spamfree24.de", "spamfree24.eu", "spamfree24.info", "spamfree24.net"];
+var DISPOSABLE_EXTRA = ["tempmail.net", "temp-mail.io", "10minutemail.net", "10minutemail.org", "guerrillamail.net", "guerrillamail.org", "grr.la", "yopmail.fr", "yopmail.net", "cool.fr.nf", "jetable.org", "nospam.ze.tc", "nomail.xl.cx", "mega.zik.dj", "speed.1s.fr", "courriel.fr.nf", "moncourrier.fr.nf", "monemail.fr.nf", "monmail.fr.nf", "inboxbear.com", "disposablemail.com", "mailnesia.com", "mailcatch.com", "mailexpire.com", "mailforspam.com", "mailinater.com", "mailnull.com", "mailsac.com", "mailtemp.info", "mailtothis.com", "mintemail.com", "mytemp.email", "nada.email", "nepwk.com", "noref.in", "nowmymail.com", "nwldx.com", "objectmail.com", "obobbo.com", "oneoffmail.com", "onewaymail.com", "online.ms", "opayq.com", "ordinaryamerican.net", "otherinbox.com", "ourklips.com", "outlawspam.com", "ovpn.to", "owlpic.com", "pancakemail.com", "paplease.com", "pcusers.otherinbox.com", "pjjkp.com", "plexolan.de", "pookmail.com", "privatdemail.net", "proxymail.eu", "prtnx.com", "put2.net", "putthisinyourspamdatabase.com", "quickinbox.com", "rcpt.at", "recode.me", "recursor.net", "regbypass.com", "rejectmail.com", "reliable-mail.com", "rhyta.com", "rmqkr.net", "royal.net", "rppkn.com", "rtrtr.com", "s0ny.net", "safersignup.de", "safetymail.info", "safetypost.de", "sandelf.de", "saynotospams.com", "schafmail.de", "schmeissweg.tk", "schoolmail.com", "schrott-email.de", "secretemail.de", "secure-mail.biz", "selfdestructingmail.com", "sendspamhere.com", "senseless-entertainment.com", "services391.com", "sexforswingers.com", "sharedmailbox.org", "sharklasers.com", "shieldedmail.com", "shiftmail.com", "shitmail.me", "shmeriously.com", "shortmail.net", "sibmail.com", "signups.net", "sinnlos-mail.de", "slopsbox.com", "slushmail.com", "smashmail.de", "smellfear.com", "snakemail.com", "sneakemail.com", "snkmail.com", "sofimail.com", "sogetthis.com", "sohus.cn", "solvemail.info", "soodonims.com", "spam.la", "spam.su", "spam4.me", "spamail.de", "spamarrest.com", "spambob.com", "spambog.com", "spambog.de", "spambog.ru", "spambox.us", "spamcannon.com", "spamcannon.net", "spamcon.org", "spamcorptastic.com", "spamcowboy.com", "spamcowboy.net", "spamcowboy.org", "spamday.com", "spamex.com", "spamfree24.com", "spamfree24.de", "spamfree24.eu", "spamfree24.info", "spamfree24.net"];
 function renderDisposable(root){
   root.innerHTML = tfForm({
-    hint:"هل هذا البريد حقيقي أم مؤقت يُستخدم مرة ويُرمى؟ نفحص نطاقه وسجلات استقباله وعمره.",
+    hint:"هل نطاق هذا البريد من خدمات البريد المؤقت المعروفة؟ نفحص قائمتها وسجلات استقباله وعمر نطاقه.",
     label:"البريد الإلكتروني", placeholder:"name@example.com", inputmode:"email",
     button:"افحص البريد", icon:"mail-warning"
   }) + limitNote("الكشف يعتمد على قائمة نطاقات مؤقتة معروفة وسجلات DNS؛ خدمات مؤقتة جديدة قد لا تظهر في القائمة، فالنتيجة مؤشر قوي لا حكم مطلق.");
@@ -3262,9 +3279,9 @@ function renderDisposable(root){
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) throw new Error("صيغة الإيميل غير صحيحة.");
     var domain = email.split("@")[1];
     var local = email.split("@")[0];
-    return Promise.all([dohAnswers(domain, "MX"), dohAnswers(domain, "A"), rdapFor(domain)])
+    return Promise.all([dohState(domain, "MX"), dohAnswers(domain, "A"), rdapFor(domain)])
       .then(function(res){
-        var mx = res[0], a = res[1], rdap = res[2];
+        var mxSt = res[0], mx = mxSt.answers, a = res[1], rdap = res[2];
         var disposable = DISPOSABLE.indexOf(domain) >= 0 || DISPOSABLE_EXTRA.indexOf(domain) >= 0;
         var freeProvider = !!PROVIDERS[domain];
         var role = /^(admin|info|support|sales|contact|noreply|no-reply|webmaster|postmaster|abuse|root|test|user|demo)$/.test(local);
@@ -3275,29 +3292,30 @@ function renderDisposable(root){
         var ageDays = registeredAt ? Math.floor((Date.now() - new Date(registeredAt).getTime()) / 86400000) : null;
         var risk = 0;
         if(disposable) risk += 70;
-        if(!mx.length) risk += 25;
+        if(mxSt.ok && !mx.length) risk += 25;
         if(role) risk += 10;
         if(ageDays != null && ageDays < 90) risk += 15;
         risk = Math.min(100, risk);
         var meta = disposable ? {word:"بريد مؤقت", color:"var(--bad)", icon:"mail-warning"}
           : risk >= 35 ? {word:"مشبوه", color:"var(--warn)", icon:"shield-alert"}
-          : {word:"يبدو حقيقياً", color:"var(--good)", icon:"mail-check"};
+          : {word:"ليس مؤقتاً معروفاً", color:"var(--good)", icon:"mail-check"};
         recordHistory("فحص بريد مؤقت", maskEmail(email), meta.word, 100 - risk);
         var report = ["تقرير فحص بريد مؤقت — " + maskEmail(email),
           "الحكم: " + meta.word + " — خطر " + risk + "/100",
-          "النطاق: " + domain + " — استقبال MX: " + (mx.length ? "موجود" : "غير موجود"),
+          "النطاق: " + domain + " — استقبال MX: " + (!mxSt.ok ? "غير مؤكد" : mx.length ? "موجود" : "غير موجود"),
           "تاريخ الفحص: " + fmtDate(new Date().toISOString())].join("\n");
         var html = verdictBanner({
           icon:meta.icon, color:meta.color, pulse:disposable, chipWord:meta.word,
-          headline: disposable ? "هذا بريد مؤقت معروف" : risk >= 35 ? "بريد مشبوه" : "البريد يبدو حقيقياً",
+          headline: disposable ? "هذا بريد مؤقت معروف" : risk >= 35 ? "بريد مشبوه" : "نطاقه ليس من المؤقتة المعروفة",
           sub: disposable ? "نطاقه من خدمات البريد المؤقت التي تُرمى بعد دقائق. لا تعتمد عليه في حسابات مهمة ولا تثق بصاحبه في تعامل مالي."
             : "راجع الإشارات بالأسفل؛ البريد الحقيقي وحده لا يثبت هوية صاحبه."
         });
         html += countersHtml([
-          {icon:"gauge", label:"درجة خطر البريد", value:risk, suffix:"/ 100", color:meta.color, caption:"الحكم: " + meta.word},
+          {icon:"gauge", label:"مؤشرات خطر البريد", value:risk, suffix:"/ 100", color:meta.color, caption:"الحكم: " + meta.word},
           {icon:"calendar-clock", label:"عمر نطاق البريد", value:ageDays == null ? 0 : Math.min(ageDays, 9999),
            suffix:ageDays == null ? "" : "يوم",
            color:ageDays == null ? "var(--faint)" : ageDays < 90 ? "var(--warn)" : "var(--good)",
+           display:ageDays == null ? "—" : null,
            caption:ageDays == null ? "تعذّر معرفة عمر النطاق" : "منذ تسجيل " + domain}
         ]);
         html += meter(risk, meta.color, "مقياس الخطر", 300);
@@ -3305,9 +3323,11 @@ function renderDisposable(root){
           {icon:"mail-warning", label:"نطاق مؤقت معروف", value:disposable ? "نعم — في قوائم البريد المؤقت" : "لا",
            status:disposable ? "bad" : "good", statusWord:disposable ? "مؤقت" : "ليس مؤقتاً",
            color:disposable ? "var(--bad)" : "var(--good)"},
-          {icon:"inbox", label:"استقبال البريد MX", value:mx.length ? "يستقبل رسائل" : "لا سجل استقبال",
-           status:mx.length ? "good" : "warn", statusWord:mx.length ? "يعمل" : "غير موجود",
-           color:mx.length ? "var(--good)" : "var(--warn)"},
+          {icon:"inbox", label:"استقبال البريد MX",
+           value:!mxSt.ok ? "تعذّر سؤال DNS الآن" : mx.length ? "يستقبل رسائل" : "لا سجل استقبال",
+           status:!mxSt.ok ? "info" : mx.length ? "good" : "warn",
+           statusWord:!mxSt.ok ? "غير مؤكد" : mx.length ? "موجود" : "غير موجود",
+           color:!mxSt.ok ? "var(--info)" : mx.length ? "var(--good)" : "var(--warn)"},
           {icon:"mail", label:"نوع المزوّد", value:(freeProvider ? esc(PROVIDERS[domain].name) + " (مجاني معروف) — " : "") + domainLink(domain)},
           {icon:"user", label:"اسم عام وظيفي", value:role ? "نعم (مثل admin/info) — ليس شخصاً محدداً" : "لا",
            status:role ? "warn" : "good", statusWord:role ? "عام" : "شخصي",
@@ -3387,7 +3407,7 @@ function renderIban(root){
     html += factsHtml([
       {icon:"globe", label:"دولة الحساب", value:'<span class="ltr mono">' + esc(country) + '</span>'},
       {icon:"check-circle", label:"فحص MOD-97", value:valid ? "ناجح" : "فاشل",
-       status:valid ? "good" : "bad", statusWord:valid ? "سليم" : "خطر",
+       status:valid ? "good" : "bad", statusWord:valid ? "صحيح حسابياً" : "غير صحيح",
        color:valid ? "var(--good)" : "var(--bad)"},
       {icon:"landmark", label:"البنك", value:bank
         ? (SA_BANK_URLS[bankCode] ? extLink(SA_BANK_URLS[bankCode], bank) : esc(bank)) : "غير معروف",
@@ -3485,7 +3505,7 @@ function renderFileHash(root){
     + '<input id="expected-hash" class="tf-input ltr mono" dir="ltr" style="text-align:left" placeholder="الصق SHA-256 من المصدر الرسمي…" autocomplete="off" spellcheck="false" />'
     + '<div style="height:1rem"></div>'
     + fileDropHtml("file-hash", "اختر الملف لفحص بصمته", "يُحسب على جهازك فقط — لا يُرفع لأي خادم", "*/*")
-    + limitNote("بصراحة: فحص الفيروسات الكامل يحتاج قواعد بيانات مدفوعة عادة (مثل VirusTotal بمفتاح). هنا نعطيك البصمة والنوع الحقيقي وعلامات الخطر؛ قارن البصمة مع المصدر الرسمي أو ابحث عنها في VirusTotal.");
+    + limitNote("بصراحة: فحص الفيروسات الكامل يحتاج قواعد بيانات مدفوعة عادة (مثل VirusTotal بمفتاح). هنا نعطيك البصمة والنوع من داخل الملف وعلامات الخطر في شكله؛ قارن البصمة مع المصدر الرسمي أو ابحث عنها في VirusTotal.");
   wireFileDrop(root, "file-hash", function(file){
     if(file.size > 200 * 1048576) throw new Error("الملف أكبر من 200 ميغابايت؛ حساب بصمته في المتصفح سيكون بطيئاً جداً.");
     return file.arrayBuffer().then(function(buf){
@@ -3498,6 +3518,13 @@ function renderFileHash(root){
         var expected = (root.querySelector("#expected-hash").value || "").trim().toLowerCase();
         var match = expected ? (expected === sha256) : null;
         var risk = 0;
+        var innerNote = "";
+        if(magic.indexOf("ZIP") >= 0){
+          var text = new TextDecoder("latin1").decode(new Uint8Array(buf.slice(0, Math.min(buf.byteLength, 4*1048576))));
+          if(/vbaProject\.bin/i.test(text)){ risk += 45; innerNote = "المستند يحتوي ماكرو VBA — أخطر علامة في ملفات أوفيس."; }
+          else if(/AndroidManifest\.xml/.test(text)){ risk += 35; innerNote = "هذا تطبيق أندرويد APK متنكر في أرشيف؛ لا تثبّته إلا من متجر رسمي."; }
+          else if(/\.exe|\.scr|\.bat|\.ps1/i.test(text)){ risk += 30; innerNote = "الأرشيف يحتوي ملفاً تنفيذياً أو سكربتاً بالداخل."; }
+        }
         if(riskyExt) risk += 35;
         if(doubleExt) risk += 35;
         if(/تنفيذي|سكربت/.test(magic) && !riskyExt) risk += 40;
@@ -3507,19 +3534,19 @@ function renderFileHash(root){
         recordHistory("فحص بصمة ملف", file.name.slice(0, 28), meta.word + " — " + magic, 100 - risk);
         var report = ["تقرير بصمة ملف — " + file.name,
           "SHA-256: " + sha256, "SHA-1: " + sha1,
-          "النوع الحقيقي: " + magic + " — الحجم: " + fmtBytes(file.size),
+          "النوع من داخل الملف: " + magic + " — الحجم: " + fmtBytes(file.size),
           match == null ? "" : "مطابقة البصمة المتوقعة: " + (match ? "متطابقة" : "غير متطابقة"),
           "تاريخ الفحص: " + fmtDate(new Date().toISOString())].filter(Boolean).join("\n");
         var html = verdictBanner({
           icon:meta.icon, color:meta.color, pulse:risk >= 65, chipWord:meta.word,
           headline: risk >= 65 ? "ملف عالي الخطورة — لا تفتحه"
-            : risk >= 35 ? "ملف يستحق الحذر الشديد" : "لا علامات خطر واضحة في الملف",
-          sub:"النوع الحقيقي من داخل الملف: " + magic + "."
+            : risk >= 35 ? "ملف يستحق الحذر الشديد" : "لا علامات خطر في شكل الملف",
+          sub:"النوع من داخل الملف: " + magic + "." + (innerNote ? " " + innerNote : "") + " هذا فحص شكل وبصمة، لا فحص فيروسات؛ الملف النظيف الشكل قد يكون مؤذياً."
             + (doubleExt ? " وامتداده مزدوج يخفي أنه برنامج تنفيذي." : "")
             + (match === false ? " وبصمته لا تطابق البصمة المتوقعة؛ قد يكون معدّلاً أو مزيفاً." : "")
         });
         html += countersHtml([
-          {icon:"gauge", label:"درجة خطر الملف", value:risk, suffix:"/ 100", color:meta.color, caption:"الحكم: " + meta.word},
+          {icon:"gauge", label:"مؤشرات خطر شكل الملف", value:risk, suffix:"/ 100", color:meta.color, caption:"الحكم: " + meta.word},
           {icon:"file-check", label:"حجم الملف", value:Math.max(1, Math.round(file.size / 1024)), suffix:"كيلوبايت",
            color:"var(--accent)", caption:fmtBytes(file.size) + " — " + (file.type || "نوع غير معلن")}
         ]);
@@ -3527,7 +3554,7 @@ function renderFileHash(root){
         html += '<div class="hash-box"><div class="h-label">بصمة SHA-256</div><div class="h-val ltr mono" style="text-align:left">' + sha256 + '</div></div>';
         html += '<div class="hash-box"><div class="h-label">بصمة SHA-1</div><div class="h-val ltr mono" style="text-align:left">' + sha1 + '</div></div>';
         html += factsHtml([
-          {icon:"file-search", label:"النوع الحقيقي", value:esc(magic),
+          {icon:"file-search", label:"النوع من داخل الملف", value:esc(magic),
            status:/تنفيذي|سكربت/.test(magic) ? "warn" : "good",
            statusWord:/تنفيذي|سكربت/.test(magic) ? "تنفيذي" : "مستند/وسائط",
            color:/تنفيذي|سكربت/.test(magic) ? "var(--warn)" : "var(--good)"},
@@ -3537,7 +3564,7 @@ function renderFileHash(root){
           {icon:"fingerprint", label:"مطابقة البصمة المتوقعة",
            value:match == null ? "لم تُدخل بصمة للمقارنة" : match ? "متطابقة تماماً" : "غير متطابقة",
            status:match == null ? "info" : match ? "good" : "bad",
-           statusWord:match == null ? "لا مقارنة" : match ? "سليم" : "خطر",
+           statusWord:match == null ? "لا مقارنة" : match ? "متطابقة" : "غير متطابقة",
            color:match == null ? "var(--info)" : match ? "var(--good)" : "var(--bad)"}
         ]);
         html += '<div class="report-actions">'
@@ -3595,7 +3622,7 @@ function renderImageEdit(root){
   wireFileDrop(root, "img-edit", function(file){
     return Promise.all([file.arrayBuffer(), loadImageBitmap(file)]).then(function(res){
       var meta = parseImageMeta(res[0]);
-      return elaScore(res[1]).then(function(ela){
+      return (meta.format === "JPEG" ? elaScore(res[1]) : Promise.resolve(null)).then(function(ela){
         var signals = [], risk = 0;
         function sig(label, iconName, status, detail, points){
           signals.push({label:label, icon:iconName, status:status, detail:detail, points:points ? -points : 0});
@@ -3614,17 +3641,19 @@ function renderImageEdit(root){
         if(ela){
           if(ela.sd > 6 || ela.maxCell > ela.mean * 3.2 + 6)
             sig("ضغط غير متسق بين المناطق", "layers", "bad",
-              "مناطق من الصورة تستجيب للضغط بشكل مختلف جداً عن بقيتها، وهو مؤشر تركيب أو تعديل موضعي.", 30);
+              "مناطق من الصورة تستجيب لإعادة الضغط بشكل مختلف جداً عن بقيتها (تفاوت " + ela.sd.toFixed(1) + ")، وهو مؤشر تركيب أو تعديل موضعي — أو طبيعة مشهد حاد التباين.", 30);
           else if(ela.sd > 3.2)
             sig("تفاوت ضغط ملحوظ", "layers", "warn", "تفاوت متوسط في اتساق الضغط؛ قد يكون تعديلاً خفيفاً أو طبيعة المشهد.", 15);
           else
-            sig("ضغط متسق", "check-circle", "good", "اتساق الضغط عبر مناطق الصورة طبيعي ولا يوحي بتركيب.", 0);
+            sig("ضغط متسق", "check-circle", "good", "اتساق الضغط عبر مناطق الصورة طبيعي (تفاوت " + ela.sd.toFixed(1) + ") ولا يوحي بتركيب.", 0);
         }
+        if(meta.format !== "JPEG")
+          sig("فحص الضغط لا ينطبق", "info", "info", "تحليل اتساق الضغط يعمل على JPEG فقط؛ صيغة صورتك " + meta.format + " فاعتمدنا على بياناتها الداخلية فقط.", 0);
         if(meta.gps)
           sig("بيانات موقع مضمّنة", "map-pin", "warn", "الصورة تحمل إحداثيات GPS؛ استخدم أداة «بيانات موقع الصورة» لعرضها وحذفها قبل النشر.", 5);
         risk = Math.min(100, risk);
         var meta2 = riskMeta(risk);
-        recordHistory("كاشف صور معدّلة", file.name.slice(0, 28), meta2.word + " — مؤشرات " + risk + "/100", 100 - risk);
+        recordHistory("مؤشرات تعديل صورة", file.name.slice(0, 28), meta2.word + " — مؤشرات " + risk + "/100", 100 - risk);
         var report = ["تقرير فحص صورة — " + file.name,
           "مؤشرات التعديل: " + risk + "/100 (" + meta2.word + ")",
           "الصيغة: " + meta.format + " — الأبعاد: " + (meta.width || "?") + "×" + (meta.height || "?"),
@@ -3664,6 +3693,7 @@ function renderPhotoGps(root){
     return file.arrayBuffer().then(function(buf){
       var meta = parseImageMeta(buf);
       var hasGps = !!meta.gps;
+      var readable = meta.format === "JPEG" || meta.format === "PNG";
       recordHistory("بيانات موقع صورة", file.name.slice(0, 28), hasGps ? "تحمل إحداثيات موقع" : "لا إحداثيات موقع", hasGps ? 25 : 90);
       var rows = [
         {icon:"image", label:"صيغة الصورة", value:esc(meta.format) + (meta.width ? ' — <span class="mono">' + meta.width + "×" + meta.height + "</span>" : "")},
@@ -3672,16 +3702,19 @@ function renderPhotoGps(root){
         {icon:"palette", label:"برنامج المعالجة", value:meta.software ? esc(meta.software) : "غير مسجل"},
         {icon:"map-pin", label:"إحداثيات الموقع",
          value:hasGps ? '<span class="ltr mono">' + meta.gps.lat.toFixed(6) + ", " + meta.gps.lon.toFixed(6) + "</span>" : "لا توجد",
-         status:hasGps ? "bad" : "good", statusWord:hasGps ? "مكشوف" : "آمن",
-         color:hasGps ? "var(--bad)" : "var(--good)"}
+         status:hasGps ? "bad" : readable ? "good" : "warn", statusWord:hasGps ? "مكشوف" : readable ? "لا يوجد" : "غير مؤكد",
+         color:hasGps ? "var(--bad)" : readable ? "var(--good)" : "var(--warn)"}
       ];
       var html = verdictBanner({
-        icon: hasGps ? "map-pin" : "shield-check",
-        color: hasGps ? "var(--bad)" : "var(--good)", pulse: hasGps,
-        chipWord: hasGps ? "موقع مكشوف" : "لا موقع مضمّن",
-        headline: hasGps ? "الصورة تكشف مكان التقاطها بدقة" : "لا إحداثيات موقع في هذه الصورة",
+        icon: hasGps ? "map-pin" : readable ? "shield-check" : "help-circle",
+        color: hasGps ? "var(--bad)" : readable ? "var(--good)" : "var(--warn)", pulse: hasGps,
+        chipWord: hasGps ? "موقع مكشوف" : readable ? "لا موقع مضمّن" : "صيغة لا نقرأ بياناتها",
+        headline: hasGps ? "الصورة تكشف مكان التقاطها بدقة"
+          : readable ? "لا إحداثيات موقع في هذه الصورة"
+          : "لا نستطيع قراءة بيانات صيغة " + meta.format,
         sub: hasGps ? "من يحصل على الصورة الأصلية يستطيع معرفة المكان على الخريطة. احذف البيانات قبل النشر بأداة «إزالة بيانات الصورة»."
-                    : "قد تكون البيانات حُذفت عند الإرسال عبر تطبيق، أو أن إعداد الموقع كان معطلاً في الكاميرا."
+          : readable ? "قد تكون البيانات حُذفت عند الإرسال عبر تطبيق، أو أن إعداد الموقع كان معطلاً في الكاميرا."
+          : "هذه الصيغة قد تحمل موقعاً لا يظهر لنا. لا تعتبرها نظيفة؛ مرّرها على أداة «إزالة بيانات الصورة» قبل النشر."
       });
       html += factsHtml(rows, 150);
       if(hasGps){
@@ -3711,7 +3744,7 @@ function renderPhotoGps(root){
 
 function renderStripImage(root){
   root.innerHTML = '<p class="tf-hint">ارفع صورة وسنعيد إنتاجها نظيفة بلا موقع ولا بيانات كاميرا ولا تاريخ، جاهزة للنشر بأمان. كل شيء على جهازك.</p>'
-    + fileDropHtml("strip-img", "اختر الصورة لتنظيف بياناتها", "النتيجة صورة جديدة بلا أي بيانات مخفية", "image/*");
+    + fileDropHtml("strip-img", "اختر الصورة لتنظيف بياناتها", "النتيجة صورة جديدة بلا بيانات EXIF أو موقع", "image/*");
   wireFileDrop(root, "strip-img", function(file){
     return Promise.all([file.arrayBuffer(), loadImageBitmap(file)]).then(function(res){
       var before = parseImageMeta(res[0]);
@@ -3737,16 +3770,18 @@ function renderStripImage(root){
             if(before.software) removed.push("برنامج المعالجة");
             if(before.pngText) removed.push("نصوص مضمّنة");
             var html = verdictBanner({
-              icon:"eraser", color:"var(--good)", chipWord:"صورة نظيفة",
-              headline:"أزلنا البيانات المخفية من الصورة",
-              sub: removed.length ? "المحذوف: " + removed.join("، ") + ". الصورة الجديدة بلا بصمة مكان أو جهاز."
-                                  : "لم تكن في الصورة بيانات حساسة ظاهرة، وأعدنا إنتاجها نظيفة احتياطاً."
+              icon:"eraser", color:clean ? "var(--good)" : "var(--warn)",
+              chipWord:clean ? "صورة نظيفة — تحققنا" : "أعيد إنتاجها",
+              headline:clean ? "أزلنا البيانات المخفية وتأكدنا من النتيجة" : "أعدنا إنتاج الصورة",
+              sub: (removed.length ? "المحذوف: " + removed.join("، ") + ". " : "لم تكن في الصورة بيانات حساسة ظاهرة، وأعدنا إنتاجها احتياطاً. ")
+                + (clean ? "فحصنا الصورة الجديدة: لا EXIF ولا موقع ولا نصوص مضمّنة." : "تعذّر التأكد الكامل من النتيجة؛ راجعها بأداة بيانات الموقع.")
+                + (/gif/i.test(file.type) ? " تنبيه: الصورة المتحركة تصبح ثابتة بعد التنظيف." : "")
             });
             html += countersHtml([
               {icon:"image", label:"الحجم قبل", value:Math.max(1, Math.round(file.size / 1024)), suffix:"كيلوبايت",
                color:"var(--faint)", caption:fmtBytes(file.size)},
               {icon:"shield-check", label:"الحجم بعد التنظيف", value:Math.max(1, Math.round(blob.size / 1024)), suffix:"كيلوبايت",
-               color:"var(--good)", caption:fmtBytes(blob.size) + " — بلا بيانات مخفية"}
+               color:"var(--good)", caption:fmtBytes(blob.size) + " — بلا EXIF ولا موقع"}
             ]);
             html += '<div class="qr-canvas-wrap"><img src="' + url + '" alt="الصورة بعد إزالة بياناتها" style="padding:0" /></div>';
             html += '<div class="copy-row"><button type="button" class="btn-ghost" id="strip-dl">'
@@ -3780,8 +3815,8 @@ function renderLatestBreaches(root){
     var html = countersHtml([
       {icon:"database-zap", label:"تسريبات مسجلة في القاعدة", value:all.length,
        color:"var(--warn)", caption:"اختراق معروف موثق في المصدر"},
-      {icon:"users", label:"حسابات في كل التسريبات", value:Math.round(totalRecords / 1000000),
-       suffix:"مليون", color:"var(--bad)", caption:"مجموع الحسابات المسرّبة في كل القائمة"}
+      {icon:"users", label:"سجلات في كل التسريبات", value:Math.round(totalRecords / 1000000),
+       suffix:"مليون", color:"var(--bad)", caption:"مجموع سجلات كل تسريب؛ الشخص الواحد قد يتكرر في تسريبات كثيرة"}
     ]);
     html += '<div class="section">' + sectionTitle("flame", "كل التسريبات المسجلة — الأحدث أولاً (" + all.length + ")")
       + '<p class="tf-hint" style="margin-bottom:.5rem">كل موقع/خدمة في قاعدة المصدر بدون اختصار، والرابط البرتقالي يفتح موقع الخدمة نفسها مباشرة.</p>';
@@ -3902,7 +3937,7 @@ function renderRecoveryGuide(root){
 
 function renderUsernameGen(root){
   root.innerHTML = tfForm({
-    hint:"اكتب كلمة أو اسماً يعجبك، وسنولّد اقتراحات آمنة لا تكشف بياناتك، ونفحص توفرها في منصات رئيسية.",
+    hint:"اكتب كلمة أو اسماً يعجبك، وسنولّد اقتراحات لا تكشف بياناتك، ونفحص وجودها في منصات تسمح بالفحص الآلي.",
     label:"الكلمة الأساسية", placeholder:"falcon", button:"ولّد وافحص التوفر", icon:"shuffle"
   }) + limitNote("التوفر يُفحص في منصات تسمح بالفحص الآلي فقط؛ «متاح» يعني غير موجود هناك لحظة الفحص، وقد يُحجز في أي وقت.");
   wireTool(root, function(value){
@@ -3937,18 +3972,18 @@ function renderUsernameGen(root){
       });
       var sorted = top.slice().sort(function(a, b){ return byCand[b].free - byCand[a].free; });
       var best = sorted[0];
-      recordHistory("مولّد اسم مستخدم", base, "أفضل اقتراح متاح في " + byCand[best].free + " منصة", null);
+      recordHistory("مولّد اسم مستخدم", base, "أفضل اقتراح غير موجود في " + byCand[best].free + " منصة", null);
       var html = verdictBanner({
         icon:"shuffle", color:"var(--good)", chipWord:"اقتراحات جاهزة",
         headline:'أفضل اقتراح: <span class="ltr mono">@' + esc(best) + '</span>',
-        sub:"متاح في " + byCand[best].free + " من " + checkSites.length + " منصة فحصناها. اختر اسماً لا يحتوي اسمك الكامل أو سنة ميلادك."
+        sub:"غير موجود في " + byCand[best].free + " من " + checkSites.length + " منصة فحصناها آلياً (وغير مؤكد في " + byCand[best].unknown + "). اختر اسماً لا يحتوي اسمك الكامل أو سنة ميلادك."
       });
       html += '<div class="section">' + sectionTitle("at-sign", "الاقتراحات وتوفرها");
       sorted.forEach(function(c, i){
         var d = byCand[c];
         html += reveal('<div class="guide-row">' + disc("at-sign", d.free >= checkSites.length * 0.7 ? "var(--good)" : "var(--warn)", 42, 21)
           + '<div class="g-main"><div class="g-name ltr mono" style="text-align:left">@' + esc(c) + '</div>'
-          + '<div class="g-steps">متاح في <span class="mono">' + d.free + '</span> · محجوز في <span class="mono">' + d.taken + '</span> · غير مؤكد <span class="mono">' + d.unknown + '</span></div></div>'
+          + '<div class="g-steps">غير موجود في <span class="mono">' + d.free + '</span> · موجود في <span class="mono">' + d.taken + '</span> · غير مؤكد <span class="mono">' + d.unknown + '</span></div></div>'
           + '<button type="button" class="open-btn" data-copy-user="' + esc(c) + '">نسخ' + icon("copy", 14) + '</button></div>',
           Math.min(i * 50, 350));
       });
@@ -3961,7 +3996,7 @@ function renderUsernameGen(root){
         html += reveal('<div class="guide-row">' + disc(m.icon, m.color, 42, 21)
           + '<div class="g-main"><div class="g-name ltr" style="text-align:left">' + esc(r.site) + '</div>'
           + '<span class="g-url ltr mono" style="text-align:left">' + extLink(r.url, r.url.replace(/^https?:\/\//,"")) + '</span></div>'
-          + chip(r.status === "not_found" ? "متاح" : m.word, m.icon, m.color) + '</div>',
+          + chip(r.status === "not_found" ? "غير موجود" : m.word, m.icon, m.color) + '</div>',
           Math.min(i * 45, 360));
       });
       html += '</div>';
@@ -3990,7 +4025,7 @@ function renderOverall(root){
       + '<button type="button" class="opt-btn" data-open-tool="pwbreach">' + disc("key", "var(--warn)", 42, 21) + '<span>افحص كلمة سرك في التسريبات</span></button>'
       + '<button type="button" class="opt-btn" data-open-tool="quiz">' + disc("list-checks", "var(--accent)", 42, 21) + '<span>اختبر قوة حساباتك بأسئلة سريعة</span></button>'
       + '</div>'
-      + limitNote("الدرجة تقدير من نتائج فحوصاتك الحقيقية في هذه الجلسة فقط، ولا تُحفظ عندنا. كلما فحصت أكثر صارت أدق.");
+      + limitNote("الدرجة متوسط مرجح لدرجات فحوصاتك في هذه الجلسة فقط، ولا تُحفظ عندنا. كلما فحصت أكثر صارت أصدق تمثيلاً.");
     root.querySelectorAll("[data-open-tool]").forEach(function(b){
       b.addEventListener("click", function(){
         var id = b.getAttribute("data-open-tool");
@@ -4018,12 +4053,12 @@ function renderOverall(root){
   recordHistory("درجة أمان شاملة", keys.length + " فحوصات في الجلسة", meta.word + " — " + score + "/100", score);
   var html = verdictBanner({
     icon:meta.icon, color:meta.color, pulse:score < 45, chipWord:meta.word,
-    headline:'درجة أمانك الشاملة <span class="mono">' + score + '</span> من 100',
-    sub:"مبنية على " + keys.length + " من فحوصاتك في هذه الجلسة. " +
+    headline:'درجتك التقديرية <span class="mono">' + score + '</span> من 100',
+    sub:"متوسط مرجح لدرجات " + keys.length + " من فحوصاتك في هذه الجلسة فقط، لا قياس شامل لأمانك. " +
       (weak.length ? "أضعف نقاطك: " + weak[0].label + "." : "كل نقاطك المفحوصة قوية؛ حافظ عليها.")
   });
   html += countersHtml([
-    {icon:"gauge", label:"الدرجة الشاملة", value:score, suffix:"/ 100", color:meta.color, caption:"الحكم: " + meta.word},
+    {icon:"gauge", label:"الدرجة التقديرية", value:score, suffix:"/ 100", color:meta.color, caption:"الحكم: " + meta.word},
     {icon:"list-checks", label:"فحوصات محسوبة", value:keys.length, suffix:"فحصاً",
      color:"var(--accent)", caption:"كلما فحصت أكثر صارت الدرجة أدق"}
   ]);
@@ -4057,7 +4092,7 @@ function renderOverall(root){
 
 function renderHistory(root){
   var h = loadHistory();
-  var html = '<p class="tf-hint">آخر فحوصاتك محفوظة على هذا الجهاز فقط وبصيغة مقنّعة (لا كلمات سر ولا أرقام كاملة)، ولا تصلنا أبداً.</p>';
+  var html = '<p class="tf-hint">آخر فحوصاتك محفوظة على هذا الجهاز فقط وبصيغة مقنّعة (لا كلمات سر ولا أرقام كاملة)، ولا تصلنا أبداً. الدرجات بجانبها تقديرية كما ظهرت وقت الفحص.</p>';
   if(!h.length){
     html += '<p class="empty">' + disc("history", "var(--faint)", 52, 26) + 'لا فحوصات محفوظة بعد. افحص شيئاً وستجده هنا.</p>';
   } else {
@@ -4218,16 +4253,16 @@ function renderQrGen(root){
     var finish = function(score){
       var canvas = drawQrCanvas(text, 520);
       var meta = score == null ? null : scoreMeta(score);
-      recordHistory("مولّد QR آمن", a ? a.domain : "نص", meta ? (meta.word + " — " + score + "/100") : "رمز نصي", score);
+      recordHistory("مولّد QR", a ? a.domain : "نص", meta ? (meta.word + " — " + score + "/100") : "رمز نصي", score);
       var html = "";
       if(meta){
         html += verdictBanner({
           icon:meta.icon, color:meta.color, chipWord:meta.word,
-          headline: score >= 75 ? "رابط آمن — رمزك جاهز" : score >= 45 ? "رابط مشبوه — راجعه قبل النشر" : "رابط خطير — لا تنشر هذا الرمز",
+          headline: score >= 75 ? "مؤشرات الرابط مطمئنة — رمزك جاهز" : score >= 45 ? "رابط مشبوه — راجعه قبل النشر" : "رابط خطير — لا تنشر هذا الرمز",
           sub:"فحصنا الرابط قبل توليد الرمز حتى لا توزع رابطاً مؤذياً دون علمك."
         });
         html += countersHtml([
-          {icon:"gauge", label:"درجة أمان الرابط", value:score, suffix:"/ 100", color:meta.color, caption:"النطاق: " + a.domain}
+          {icon:"gauge", label:"درجة أمان الرابط التقديرية", value:score, suffix:"/ 100", color:meta.color, caption:"النطاق: " + a.domain}
         ]);
         if(a && a.risk > 0) html += signalsHtml(a.signals, "علامات في الرابط");
       } else {
@@ -4333,12 +4368,12 @@ function renderQuiz(root){
       "تاريخ الفحص: " + fmtDate(new Date().toISOString())].join("\n");
     var out = verdictBanner({
       icon:meta.icon, color:meta.color, chipWord:meta.word,
-      headline:'قوة حساباتك <span class="mono">' + score + '</span> من 100',
+      headline:'درجة عاداتك <span class="mono">' + score + '</span> من 100',
       sub: weak.length ? "عندك " + weak.length + " عادات تحتاج تحسيناً؛ ابدأ بالأولى في الخطة بالأسفل."
                        : "عاداتك ممتازة. حافظ عليها وراجعها كل بضعة أشهر."
     });
     out += countersHtml([
-      {icon:"gauge", label:"درجة قوة الحسابات", value:score, suffix:"/ 100", color:meta.color, caption:"الحكم: " + meta.word}
+      {icon:"gauge", label:"درجة عاداتك التقديرية", value:score, suffix:"/ 100", color:meta.color, caption:"الحكم: " + meta.word}
     ]);
     out += meter(score, meta.color, "مقياس القوة", 250);
     if(weak.length){
@@ -4394,11 +4429,11 @@ function renderServiceStatus(root){
          color:up === SERVICES.length ? "var(--good)" : up >= SERVICES.length / 2 ? "var(--warn)" : "var(--bad)",
          caption:"اختبرناها لحظة ضغطك الزر"}
       ]);
-      html += '<div class="section">' + sectionTitle("server", "حالة كل خدمة");
+      html += '<div class="section">' + sectionTitle("server", "وصول كل خدمة من اتصالك");
       results.forEach(function(r, i){
         var slow = r.ok && r.ms > 2500;
         var color = !r.ok ? "var(--bad)" : slow ? "var(--warn)" : "var(--good)";
-        var word = !r.ok ? "لا تصل" : slow ? "بطيئة" : "تعمل";
+        var word = !r.ok ? "لا تصل من اتصالك" : slow ? "تصل ببطء" : "تصل";
         var ic = !r.ok ? "x-circle" : slow ? "hourglass" : "check-circle";
         html += reveal('<div class="status-row">' + disc(r.svc.icon, color, 44, 22)
           + '<div class="s-main"><div class="s-name">' + esc(r.svc.name) + '</div>'
@@ -4459,25 +4494,19 @@ function renderConnection(root){
       var typeMap = {"slow-2g":"بطيء جداً 2G", "2g":"2G", "3g":"3G", "4g":"4G أو أسرع"};
       var type = typeMap[conn.effectiveType] || "غير معروف من المتصفح";
       var httpsPage = location.protocol === "https:";
-      var score = 50;
-      if(navigator.onLine) score += 15;
-      if(httpsPage) score += 15;
-      if(ms != null && ms < 150) score += 20;
-      else if(ms != null && ms < 400) score += 10;
-      score = Math.min(100, score);
-      var meta = scoreMeta(score);
-      recordHistory("فحص الاتصال", type, "زمن استجابة " + (ms == null ? "غير معروف" : ms + "ms"), score);
+      var reachable = ms != null || ip != null;
+      recordHistory("فحص الاتصال", type, "زمن استجابة " + (ms == null ? "غير معروف" : ms + "ms"), null);
       var html = verdictBanner({
-        icon:"wifi", color:meta.color, chipWord:meta.word,
-        headline: navigator.onLine ? "اتصالك يعمل" : "لا اتصال بالإنترنت",
-        sub:"نوع الاتصال التقديري: " + type + (conn.downlink ? " · سرعة تقديرية " + conn.downlink + " ميغابت/ثانية" : "") + "."
+        icon:"wifi", color:reachable ? "var(--good)" : "var(--bad)",
+        chipWord:reachable ? "قياس فعلي" : "تعذّر القياس",
+        headline: reachable ? "اتصالك يصل إلى الإنترنت" : "لم نستطع الوصول إلى الإنترنت من متصفحك",
+        sub:"نوع الاتصال التقديري من المتصفح: " + type + (conn.downlink ? " · سرعة تقديرية " + conn.downlink + " ميغابت/ثانية (تقدير المتصفح لا قياس سرعة)" : "") + "."
       });
       html += countersHtml([
-        {icon:"timer", label:"زمن الاستجابة", value:ms == null ? 0 : ms, suffix:"ms",
+        {icon:"timer", label:"زمن الاستجابة المقاس", value:ms == null ? 0 : ms, suffix:"ms",
+         display:ms == null ? "—" : null,
          color:ms == null ? "var(--faint)" : ms < 150 ? "var(--good)" : ms < 400 ? "var(--warn)" : "var(--bad)",
-         caption:ms == null ? "تعذّر القياس" : "وسيط ثلاث محاولات إلى خادم DNS"},
-        {icon:"gauge", label:"درجة سلامة الاتصال", value:score, suffix:"/ 100", color:meta.color,
-         caption:"من الاتصال والتشفير وزمن الاستجابة"}
+         caption:ms == null ? "تعذّر القياس" : "وسيط ثلاث محاولات فعلية إلى خادم DNS"}
       ]);
       html += factsHtml([
         {icon:"wifi", label:"حالة الاتصال", value:navigator.onLine ? "متصل" : "غير متصل",
@@ -4492,7 +4521,7 @@ function renderConnection(root){
         {icon:"map-pin", label:"الموقع التقريبي ومزوّد الخدمة",
          value:ip ? esc([ip.city, ip.country].filter(Boolean).join("، ") || ip.country_code || "غير معروف")
            + (ip.connection && ip.connection.isp ? " — " + esc(ip.connection.isp) : "") : "غير معروف"},
-        {icon:"zap", label:"السرعة التقديرية",
+        {icon:"zap", label:"سرعة المتصفح التقديرية",
          value:conn.downlink ? '<span class="mono">' + conn.downlink + '</span> ميغابت/ثانية' : "غير متاحة في متصفحك"}
       ]);
       if(ip && ip.connection && ip.connection.isp){
@@ -4683,8 +4712,11 @@ function renderSocialFake(root){
     + '<div class="toggle-row" id="sf-opts">'
     + '<button type="button" class="toggle-pill" data-opt="verified" aria-pressed="false">حساب موثّق</button>'
     + '<button type="button" class="toggle-pill" data-opt="photo" aria-pressed="false">صورة شخصية حقيقية</button>'
+    + '<button type="button" class="toggle-pill" data-opt="noPhoto" aria-pressed="false">لا صورة / صورة مسروقة</button>'
     + '<button type="button" class="toggle-pill" data-opt="bio" aria-pressed="false">نبذة مكتملة وواضحة</button>'
+    + '<button type="button" class="toggle-pill" data-opt="noBio" aria-pressed="false">نبذة ناقصة أو غامضة</button>'
     + '<button type="button" class="toggle-pill" data-opt="comments" aria-pressed="false">تعليقات طبيعية من ناس حقيقيين</button>'
+    + '<button type="button" class="toggle-pill" data-opt="noComments" aria-pressed="false">تفاعل وهمي أو معدوم</button>'
     + '<button type="button" class="toggle-pill" data-opt="asksMoney" aria-pressed="false">يطلب مالاً أو استثماراً</button>'
     + '<button type="button" class="toggle-pill" data-opt="impersonates" aria-pressed="false">يشبه حساب جهة أو مشهور</button>'
     + '</div>'
@@ -4702,14 +4734,15 @@ function renderSocialFake(root){
   });
   root.querySelector("#sf-btn").addEventListener("click", function(){
     var urlVal = root.querySelector("#sf-url").value.trim();
-    var followers = Number(root.querySelector("#sf-followers").value);
-    var following = Number(root.querySelector("#sf-following").value);
-    var posts = Number(root.querySelector("#sf-posts").value);
-    var age = Number(root.querySelector("#sf-age").value);
+    function numOrNull(sel){ var v = root.querySelector(sel).value.trim(); return v === "" ? null : Number(v); }
+    var followers = numOrNull("#sf-followers");
+    var following = numOrNull("#sf-following");
+    var posts = numOrNull("#sf-posts");
+    var age = numOrNull("#sf-age");
     var err = root.querySelector("#sf-error");
     var box = root.querySelector("#sf-result");
-    if(!urlVal && !followers && !posts){
-      err.innerHTML = icon("alert-triangle", 18) + '<span>أدخل رابط الحساب وأرقامه الظاهرة أولاً.</span>';
+    if(followers == null && following == null && posts == null && age == null && !Object.keys(opts).some(function(k){ return opts[k]; })){
+      err.innerHTML = icon("alert-triangle", 18) + '<span>أدخل أرقام الحساب الظاهرة أو حدّد علاماته أولاً؛ الرابط وحده لا يكفي لتقييم حقيقي.</span>';
       err.hidden = false;
       return;
     }
@@ -4721,16 +4754,16 @@ function renderSocialFake(root){
     }
     if(opts.impersonates) sig("انتحال محتمل", "badge-alert", "bad", "الحساب يشبه جهة أو شخصاً معروفاً؛ قارن اسم المستخدم حرفاً بحرف مع الحساب الرسمي.", 30);
     if(opts.asksMoney) sig("يطلب مالاً أو استثماراً", "banknote", "bad", "طلب المال من حساب تواصل علامة احتيال قوية مهما بدا الحساب مقنعاً.", 30);
-    if(age > 0 && age < 2 && followers > 5000) sig("حساب حديث بمتابعين كثر", "users", "bad", "آلاف المتابعين في أقل من شهرين تعني شراء متابعين غالباً.", 20);
-    else if(age > 0 && age < 2) sig("حساب حديث جداً", "calendar-clock", "warn", "عمر الحساب أقل من شهرين؛ الحسابات الوهمية تُنشأ وتُهجر بسرعة.", 10);
-    if(followers > 0 && following > followers * 3 && following > 500)
+    if(age != null && age > 0 && age < 2 && followers != null && followers > 5000) sig("حساب حديث بمتابعين كثر", "users", "bad", "آلاف المتابعين في أقل من شهرين تعني شراء متابعين غالباً.", 20);
+    else if(age != null && age > 0 && age < 2) sig("حساب حديث جداً", "calendar-clock", "warn", "عمر الحساب أقل من شهرين؛ الحسابات الوهمية تُنشأ وتُهجر بسرعة.", 10);
+    if(followers != null && following != null && followers > 0 && following > followers * 3 && following > 500)
       sig("يتابع أكثر بكثير ممن يتابعه", "users", "warn", "نمط حسابات المتابعة الجماعية الوهمية.", 12);
-    if(followers > 10000 && posts > 0 && posts < 10)
+    if(followers != null && posts != null && followers > 10000 && posts > 0 && posts < 10)
       sig("متابعون كثر ومنشورات قليلة", "image", "warn", "شهرة بلا محتوى توحي بمتابعين مشترين أو حساب مسروق.", 15);
-    if(posts === 0 && followers > 100) sig("لا منشورات", "image", "warn", "حساب بلا محتوى وله متابعون؛ راقب غرضه الحقيقي.", 10);
-    if(!opts.photo) sig("لا صورة شخصية حقيقية", "camera", "warn", "صورة مسروقة أو شعار أو فراغ؛ ابحث عن الصورة عكسياً.", 8);
-    if(!opts.bio) sig("نبذة ناقصة أو غامضة", "user", "warn", "غياب تعريف واضح يسهّل الانتحال والاحتيال.", 6);
-    if(!opts.comments && followers > 1000) sig("تفاعل غير طبيعي", "message-circle", "warn", "متابعون كثر بلا تعليقات طبيعية؛ علامة جمهور وهمي.", 10);
+    if(posts === 0 && followers != null && followers > 100) sig("لا منشورات", "image", "warn", "حساب بلا محتوى وله متابعون؛ راقب غرضه الحقيقي.", 10);
+    if(opts.noPhoto) sig("لا صورة شخصية حقيقية", "camera", "warn", "صورة مسروقة أو شعار أو فراغ؛ ابحث عن الصورة عكسياً.", 8);
+    if(opts.noBio) sig("نبذة ناقصة أو غامضة", "user", "warn", "غياب تعريف واضح يسهّل الانتحال والاحتيال.", 6);
+    if(opts.noComments && followers != null && followers > 1000) sig("تفاعل غير طبيعي", "message-circle", "warn", "متابعون كثر بلا تعليقات طبيعية؛ علامة جمهور وهمي.", 10);
     if(opts.verified) sig("حساب موثّق", "badge-check", "good", "التوثيق يقلل احتمال الوهمية، لكنه لا يضمن صدق عروضه المالية.", -10);
     if(opts.photo && opts.bio && opts.comments) sig("حضور طبيعي مكتمل", "user-check", "good", "صورة ونبذة وتفاعل طبيعي؛ مؤشرات حساب حقيقي.", -8);
     if(!signals.length) sig("بيانات قليلة", "info", "info", "أدخل أرقاماً وعلامات أكثر لتقييم أدق.", 0);
@@ -4746,10 +4779,10 @@ function renderSocialFake(root){
       icon:meta.icon, color:meta.color, pulse:risk >= 65, chipWord:meta.word,
       headline: risk >= 65 ? "حساب وهمي أو منتحل على الأرجح"
         : risk >= 35 ? "حساب مشبوه — تعامل بحذر" : "لا علامات وهمية قوية",
-      sub:"تقييم من أرقام الحساب وعلاماته الظاهرة؛ لا تثق بأي عرض مالي من حساب تواصل مهما كانت النتيجة."
+      sub:"تقييم من الأرقام والعلامات التي أدخلتها أنت فقط؛ ما لم تدخله لم يُحتسب. لا تثق بأي عرض مالي من حساب تواصل مهما كانت النتيجة."
     });
     html += countersHtml([
-      {icon:"gauge", label:"خطر الحساب الوهمي", value:risk, suffix:"/ 100", color:meta.color, caption:"الحكم: " + meta.word},
+      {icon:"gauge", label:"مؤشرات وهمية الحساب", value:risk, suffix:"/ 100", color:meta.color, caption:"الحكم: " + meta.word},
       {icon:"users", label:"المتابِعون", value:followers || 0, color:"var(--accent)",
        caption:"يتابع " + fmtNum(following || 0) + " · منشوراته " + fmtNum(posts || 0)}
     ]);
@@ -4827,7 +4860,7 @@ function renderPhone(root){
         : "راجع الإشارات؛ الأرقام الدولية المجهولة مصدر أغلب مكالمات الاحتيال."
     });
     html += countersHtml([
-      {icon:"gauge", label:"خطر الرقم من صيغته", value:risk, suffix:"/ 100", color:meta.color, caption:"الحكم: " + meta.word},
+      {icon:"gauge", label:"مؤشرات خطر من صيغة الرقم", value:risk, suffix:"/ 100", color:meta.color, caption:"الحكم: " + meta.word},
       {icon:"wifi", label:"بادئة الشبكة", value:prefix ? Number(prefix) : 0, display:prefix || "—",
        color:carrier ? "var(--good)" : "var(--faint)",
        caption:carrier ? "الشبكة الأصلية: " + carrier : "لا شبكة سعودية معروفة لهذه البادئة"}
@@ -4893,7 +4926,7 @@ function renderUnshorten(root){
             + '<div class="h-val ltr mono" style="text-align:left;overflow-wrap:anywhere">' + extLink(dest, dest) + '</div></div>'
             + sourceLinks([{label:"unshorten.me — خدمة فك الرابط", url:"https://unshorten.me/", icon:"unlink"}]);
           html += countersHtml([
-            {icon:"gauge", label:"درجة أمان الوجهة", value:score, suffix:"/ 100", color:meta.color, caption:"الحكم: " + meta.word},
+            {icon:"gauge", label:"درجة أمان الوجهة التقديرية", value:score, suffix:"/ 100", color:meta.color, caption:"الحكم: " + meta.word},
             {icon:"calendar-clock", label:"عمر نطاق الوجهة", value:site.ageDays == null ? 0 : Math.min(site.ageDays, 9999),
              suffix:site.ageDays == null ? "" : "يوم",
              color:site.ageDays == null ? "var(--faint)" : site.ageDays < 180 ? "var(--warn)" : "var(--good)",
@@ -4940,14 +4973,17 @@ function renderSpoofedEmail(root){
         signals.push({label:label, icon:iconName, status:status, detail:detail, points:points ? -points : 0});
         risk += points || 0;
       }
+      var authSeen = 0;
       [["SPF", spf], ["DKIM", dkim], ["DMARC", dmarc]].forEach(function(pair){
         var name = pair[0], val = pair[1];
-        if(val === "pass") sig("مصادقة " + name, "shield-check", "good", name + " ناجحة: الرسالة مصرح بها من نطاق المرسل.", 0);
+        if(val) authSeen++;
+        if(val === "pass") sig("مصادقة " + name, "shield-check", "good", name + " ناجحة كما سجلها خادم الاستقبال في الترويسات.", 0);
         else if(val === "fail" || val === "softfail") sig("مصادقة " + name, "shield-x", "bad",
           name + " فاشلة (" + val + "): علامة انتحال قوية.", 30);
         else if(val) sig("مصادقة " + name, "shield-alert", "warn", name + " نتيجتها " + val + "؛ لا إثبات قاطع.", 12);
-        else sig("مصادقة " + name, "help-circle", "warn", "لا نتيجة " + name + " في الترويسات؛ إما ناقصة أو الرسالة قديمة.", 10);
       });
+      if(!authSeen) sig("لا نتائج مصادقة في الترويسات", "help-circle", "info",
+        "الترويسات الملصقة لا تحمل Authentication-Results، فلا نستطيع الحكم على SPF وDKIM وDMARC منها. الصق الترويسات كاملة من «إظهار الأصل».", 0);
       if(fromDomain && replyDomain && fromDomain !== replyDomain)
         sig("الرد يذهب لنطاق مختلف", "mail-warning", "bad",
           "المرسل من " + fromDomain + " لكن الرد يذهب إلى " + replyDomain + "؛ حيلة انتحال معروفة.", 25);
@@ -4971,11 +5007,11 @@ function renderSpoofedEmail(root){
       var html = verdictBanner({
         icon:meta.icon, color:meta.color, pulse:risk >= 65, chipWord:meta.word,
         headline: risk >= 65 ? "رسالة منتحلة على الأرجح"
-          : risk >= 35 ? "مصادقة ضعيفة — تعامل بحذر" : "مصادقة الرسالة سليمة",
+          : risk >= 35 ? "مصادقة ضعيفة — تعامل بحذر" : "لا علامات انتحال في الترويسات",
         sub:"حللنا نتائج SPF وDKIM وDMARC واتساق نطاقات المرسل والرد والعودة في الترويسات."
       });
       html += countersHtml([
-        {icon:"gauge", label:"خطر الانتحال", value:risk, suffix:"/ 100", color:meta.color, caption:"الحكم: " + meta.word}
+        {icon:"gauge", label:"مؤشرات خطر الانتحال", value:risk, suffix:"/ 100", color:meta.color, caption:"الحكم: " + meta.word}
       ]);
       html += meter(risk, meta.color, "مقياس خطر الانتحال", 250);
       html += signalsHtml(signals, "نتائج المصادقة");
@@ -4995,16 +5031,18 @@ function renderSpoofedEmail(root){
       throw new Error("اكتب نطاقاً صحيحاً مثل example.com أو الصق الترويسات كاملة.");
     var selectors = ["google", "default", "selector1", "selector2", "k1", "mail"];
     return Promise.all([
-      dohAnswers(domain, "TXT"),
-      dohAnswers("_dmarc." + domain, "TXT"),
-      dohAnswers(domain, "MX")
+      dohState(domain, "TXT"),
+      dohState("_dmarc." + domain, "TXT"),
+      dohState(domain, "MX")
     ].concat(selectors.map(function(sel){
       return dohAnswers(sel + "._domainkey." + domain, "TXT");
     }))).then(function(res){
-      var spf = res[0].some(function(t){ return /v=spf1/i.test(t); });
-      var dmarcRec = res[1].filter(function(t){ return /v=dmarc1/i.test(t); })[0] || "";
+      if(!res[0].ok && !res[1].ok && !res[2].ok)
+        throw new Error("تعذّر سؤال DNS الآن، فلا نتيجة نثق بها. جرّب بعد قليل.");
+      var spf = res[0].answers.some(function(t){ return /v=spf1/i.test(t); });
+      var dmarcRec = res[1].answers.filter(function(t){ return /v=dmarc1/i.test(t); })[0] || "";
       var dmarcPolicy = /p=(reject|quarantine|none)/i.exec(dmarcRec);
-      var mx = res[2].length > 0;
+      var mx = res[2].ok ? res[2].answers.length > 0 : null;
       var dkim = res.slice(3).some(function(recs){
         return recs.some(function(t){ return /v=dkim1|k=rsa|p=/i.test(t); });
       });
@@ -5030,7 +5068,7 @@ function renderSpoofedEmail(root){
           : "النطاق مكشوف للانتحال؛ أي رسالة تدّعي أنها منه تستحق الشك."
       });
       html += countersHtml([
-        {icon:"gauge", label:"درجة حماية النطاق", value:score, suffix:"/ 100", color:meta.color, caption:"الحكم: " + meta.word}
+        {icon:"gauge", label:"درجة حماية النطاق التقديرية", value:score, suffix:"/ 100", color:meta.color, caption:"الحكم: " + meta.word}
       ]);
       html += meter(score, meta.color, "مقياس الحماية", 250);
       html += '<p class="tf-hint" style="margin-top:1rem">النطاق المفحوص: ' + domainLink(domain) + '</p>';
@@ -5046,8 +5084,11 @@ function renderSpoofedEmail(root){
          status:dmarcPolicy && dmarcPolicy[1].toLowerCase() !== "none" ? "good" : "warn",
          statusWord:dmarcPolicy ? (dmarcPolicy[1].toLowerCase() === "reject" ? "رفض صارم" : "مراقبة/حجر") : "مكشوف",
          color:dmarcPolicy && dmarcPolicy[1].toLowerCase() === "reject" ? "var(--good)" : "var(--warn)"},
-        {icon:"inbox", label:"استقبال البريد MX", value:mx ? "يستقبل رسائل" : "لا سجل استقبال",
-         status:mx ? "good" : "info", statusWord:mx ? "يعمل" : "لا بريد", color:mx ? "var(--good)" : "var(--info)"}
+        {icon:"inbox", label:"استقبال البريد MX",
+         value:mx === null ? "تعذّر سؤال DNS" : mx ? "يستقبل رسائل" : "لا سجل استقبال",
+         status:mx === null ? "info" : mx ? "good" : "info",
+         statusWord:mx === null ? "غير مؤكد" : mx ? "موجود" : "لا بريد",
+         color:mx === null ? "var(--info)" : mx ? "var(--good)" : "var(--info)"}
       ]);
       html += reportActions(report, "domain-spoof-protection-report.txt");
       return html;
@@ -5143,12 +5184,14 @@ function renderDomainAvail(root){
     });
     return Promise.all(jobs).then(function(results){
       var avail = results.filter(function(r){ return r.state === "available"; });
+      var unknownD = results.filter(function(r){ return r.state === "unknown"; });
       recordHistory("فحص اسم نطاق", name, avail.length + " امتدادات متاحة", null);
       var html = verdictBanner({
-        icon:"globe", color:avail.length ? "var(--good)" : "var(--warn)", chipWord:avail.length ? "فيه متاح" : "كله محجوز",
+        icon:"globe", color:avail.length ? "var(--good)" : "var(--warn)", chipWord:avail.length ? "فيه متاح" : unknownD.length ? "غير مؤكد" : "كله محجوز",
         headline:'<span class="ltr mono">' + esc(name) + '</span> متاح في ' + avail.length + ' امتدادات',
         sub: avail.length ? "سارع بتسجيل ما يعجبك عند مسجل نطاقات موثوق؛ الأسماء الجيدة لا تنتظر."
-                          : "الاسم محجوز في الامتدادات الرئيسية؛ جرّب إضافة كلمة أو تغييراً بسيطاً."
+          : unknownD.length ? "بعض الامتدادات لم نستطع تأكيد حالتها من السجلات، فلا نقول إنها محجوزة. تحقق منها عند مسجل معتمد."
+          : "الاسم محجوز في الامتدادات الرئيسية؛ جرّب إضافة كلمة أو تغييراً بسيطاً."
       });
       html += countersHtml([
         {icon:"check-circle", label:"امتدادات متاحة", value:avail.length, suffix:"من " + tlds.length,
@@ -5188,26 +5231,36 @@ function renderCertAlert(root){
   wireTool(root, function(value){
     var parsed = parseUrlLoose(value);
     if(!parsed) throw new Error("صيغة النطاق غير صحيحة.");
-    var domain = registrableDomain(parsed.hostname.toLowerCase().replace(/^www\./, ""));
-    var certUrl = "https://api.certspotter.com/v1/issuances?domain=" + encodeURIComponent(domain)
+    var host = parsed.hostname.toLowerCase();
+    var domain = registrableDomain(host.replace(/^www\./, ""));
+    var certUrl = "https://api.certspotter.com/v1/issuances?domain=" + encodeURIComponent(host)
       + "&include_subdomains=false&expand=dns_names&expand=issuer";
     return Promise.all([
       fetchJson(certUrl, 18000).then(function(r){ return r; }).catch(function(){ return null; }),
       rdapFor(domain),
-      fetchTimeout("https://" + domain + "/", {mode:"no-cors", cache:"no-store"}, 9000)
+      fetchTimeout("https://" + host + "/", {mode:"no-cors", cache:"no-store"}, 9000)
         .then(function(){ return true; }).catch(function(){ return false; })
     ]).then(function(res){
       var certRes = res[0], rdap = res[1], httpsOk = res[2];
       var certs = certRes && Array.isArray(certRes.data) ? certRes.data : [];
       var relevant = certs.filter(function(c){
         var names = c.dns_names || [];
-        return names.indexOf(domain) >= 0 || names.indexOf("*." + domain) >= 0;
+        return names.indexOf(host) >= 0 || names.indexOf("*." + domain) >= 0 || names.indexOf(domain) >= 0;
+      });
+      /* the certificate that matters is one valid right now, not a future
+         or revoked one with a later expiry */
+      var nowMs = Date.now();
+      var current = relevant.filter(function(c){
+        return c.not_after && !c.revoked
+          && (!c.not_before || new Date(c.not_before).getTime() <= nowMs)
+          && new Date(c.not_after).getTime() > nowMs;
       });
       var latestCert = null;
-      relevant.forEach(function(c){
+      (current.length ? current : relevant).forEach(function(c){
         if(!c.not_after) return;
         if(!latestCert || c.not_after > latestCert.not_after) latestCert = c;
       });
+      var certCurrent = current.length > 0;
       var domainExpiry = null, registeredAt = null;
       if(rdap) (rdap.events || []).forEach(function(ev){
         if(ev.eventAction === "expiration") domainExpiry = ev.eventDate;
@@ -5251,7 +5304,7 @@ function renderCertAlert(root){
          status:httpsOk ? "good" : "bad", statusWord:httpsOk ? "يعمل" : "مشكلة",
          color:httpsOk ? "var(--good)" : "var(--bad)"},
         {icon:"badge-check", label:"جهة إصدار الشهادة",
-         value:latestCert && latestCert.issuer ? esc(latestCert.issuer.name || latestCert.issuer.friendly_name || "معروفة") : "غير معروفة"},
+         value:latestCert && latestCert.issuer ? esc(latestCert.issuer.name || latestCert.issuer.friendly_name || "معروفة") + (certCurrent ? "" : " (لا شهادة سارية الآن في السجلات)") : "غير معروفة"},
         {icon:"calendar-days", label:"تسجيل النطاق منذ", value:fmtDate(registeredAt)},
         {icon:"database", label:"شهادات في السجلات العامة", value:'<span class="mono">' + relevant.length + '</span> شهادة لهذا النطاق'}
       ]);
@@ -5360,12 +5413,13 @@ function renderPhishSim(root){
           recordHistory("محاكاة تصيّد تعليمية", PHISH_SIM.length + " رسائل", correctCount + " إجابات صحيحة", score);
           var box = root.querySelector("#sim-result");
           box.innerHTML = verdictBanner({
-            icon:"graduation", color:meta.color, chipWord:meta.word,
+            icon:"graduation", color:meta.color,
+          chipWord:score >= 75 ? "دقة عالية" : score >= 45 ? "دقة متوسطة" : "تحتاج تدريباً",
             headline:'أصبت في <span class="mono">' + correctCount + '</span> من ' + PHISH_SIM.length + ' رسائل',
             sub: score >= 75 ? "عينك مدربة جيداً. علّم أهلك هذه العلامات؛ المحتال يستهدف الأقل خبرة."
               : "لا بأس؛ المحتالون محترفون. راجع التفسيرات بالأعلى وجرّب أداة كاشف الرسائل على أي رسالة تصلك."
           }) + countersHtml([
-            {icon:"gauge", label:"دقة كشفك للتصيّد", value:score, suffix:"/ 100", color:meta.color, caption:"الحكم: " + meta.word}
+            {icon:"gauge", label:"دقة كشفك للتصيّد", value:score, suffix:"/ 100", color:meta.color, caption:correctCount + " إجابات صحيحة من " + PHISH_SIM.length}
           ]);
           animateCounters(box);
           box.scrollIntoView({behavior:"smooth", block:"nearest"});
@@ -5422,7 +5476,7 @@ function renderDuplicatePw(root){
          color:dupCount ? "var(--bad)" : "var(--good)", caption:"في " + dupGroups.length + " مجموعات تكرار"},
         {icon:"key", label:"كلمات ضعيفة", value:weak,
          color:weak ? "var(--warn)" : "var(--good)", caption:"أقل من 40 بت قوة تقديرية"},
-        {icon:"gauge", label:"درجة التفرد", value:score, suffix:"/ 100", color:meta.color, caption:"الحكم: " + meta.word}
+        {icon:"gauge", label:"درجة عدم التكرار", value:score, suffix:"/ 100", color:meta.color, caption:"الحكم: " + meta.word}
       ]);
       if(dupGroups.length){
         html += '<div class="section">' + sectionTitle("copy", "مواضع التكرار (بأرقام الأسطر)");
@@ -5516,8 +5570,7 @@ function renderPaymentLink(root){
       var signals = a.signals.slice();
       if(/pay|checkout|invoice|bill|payment/.test(path) && score < 75){
         signals.unshift({label:"صفحة دفع على نطاق مشبوه", icon:"credit-card", status:"bad",
-          detail:"الرابط يطلب دفعاً لكن نطاقه لا يجتاز فحوصات الثقة؛ لا تُدخل بيانات بطاقتك.", points:-20});
-        score = Math.max(0, score - 15);
+          detail:"الرابط يطلب دفعاً لكن نطاقه لا يجتاز فحوصات الثقة؛ لا تُدخل بيانات بطاقتك.", points:0});
       }
       if(a.url.protocol !== "https:"){
         signals.unshift({label:"دفع دون تشفير", icon:"lock-open", status:"bad",
@@ -5532,16 +5585,16 @@ function renderPaymentLink(root){
         "تاريخ الفحص: " + fmtDate(new Date().toISOString())].join("\n");
       var html = verdictBanner({
         icon:meta.icon, color:meta.color, pulse:score < 45, chipWord:meta.word,
-        headline: score >= 75 ? "رابط دفع يبدو سليماً"
+        headline: score >= 75 ? "مؤشرات رابط الدفع مطمئنة"
           : score >= 45 ? "رابط دفع مشبوه — توقف" : "لا تدفع عبر هذا الرابط",
         sub:"النطاق الحقيقي الذي سيستلم بيانات بطاقتك: " + a.domain + ". تأكد أنه يخص الجهة التي تقصدها فعلاً."
       });
       html += countersHtml([
-        {icon:"gauge", label:"درجة أمان الدفع", value:score, suffix:"/ 100", color:meta.color, caption:"الحكم: " + meta.word},
+        {icon:"gauge", label:"درجة أمان الدفع التقديرية", value:score, suffix:"/ 100", color:meta.color, caption:"الحكم: " + meta.word},
         {icon:"calendar-clock", label:"عمر النطاق", value:site.ageDays == null ? 0 : Math.min(site.ageDays, 9999),
          suffix:site.ageDays == null ? "" : "يوم",
          color:site.ageDays == null ? "var(--faint)" : site.ageDays < 180 ? "var(--warn)" : "var(--good)",
-         caption:"بوابات الدفع الحقيقية نطاقاتها قديمة ومعروفة"}
+         caption:"عمر النطاق وحده لا يثبت صدق بوابة الدفع"}
       ]);
       html += meter(score, meta.color, "مقياس أمان الدفع", 300);
       html += '<p class="tf-hint" style="margin-top:1rem">النطاق الذي سيستلم بيانات بطاقتك: ' + domainLink(a.domain) + '</p>';
@@ -5602,15 +5655,17 @@ function renderAppPrivacy(root){
       "الأذونات المحددة: " + (chosen.map(function(p){ return p.label; }).join("، ") || "لا شيء"),
       "تاريخ الفحص: " + fmtDate(new Date().toISOString())].join("\n");
     var html = verdictBanner({
-      icon:"app-window", color:meta.color, chipWord:meta.word,
-      headline:'خصوصية «' + esc(name) + '»: ' + score + '/100',
+      icon:"app-window", color:chosen.length ? meta.color : "var(--warn)",
+      chipWord:chosen.length ? meta.word : "غير مقيّم بعد",
+      headline:chosen.length ? 'أذونات «' + esc(name) + '»: ' + score + '/100 تقديرياً'
+        : 'لم تحدد أذونات «' + esc(name) + '» بعد',
       sub: !chosen.length ? "لم تحدد أي إذن؛ الدرجة كاملة افتراضياً ولا تعني أن التطبيق آمن. فعّل ما يطلبه فعلاً من صفحة التطبيق في المتجر."
         : score >= 75 ? "أذوناته محدودة ومتناسبة غالباً مع وظيفته."
         : score >= 45 ? "يطلب أكثر مما يحتاج غالباً؛ راجع أذوناته وقيّدها من إعدادات جوالك."
         : "أذونات واسعة وخطيرة؛ فكّر في بديل أو قيّد كل إذن لا يحتاجه فعلاً."
     });
     html += countersHtml([
-      {icon:"gauge", label:"درجة الخصوصية", value:score, suffix:"/ 100", color:meta.color, caption:"الحكم: " + meta.word},
+      {icon:"gauge", label:"درجة الأذونات التقديرية", value:chosen.length ? score : 0, display:chosen.length ? null : "—", suffix:chosen.length ? "/ 100" : "", color:meta.color, caption:chosen.length ? "من الأذونات التي حددتها" : "حدد أذوناته الفعلية أولاً"},
       {icon:"eye", label:"أذونات حساسة", value:chosen.length, suffix:"إذناً",
        color:chosen.length >= 5 ? "var(--bad)" : chosen.length >= 3 ? "var(--warn)" : "var(--good)",
        caption:"كل إذن بلا حاجة حقيقية باب لتسريب بياناتك"}
@@ -5658,7 +5713,7 @@ var MAIN_SERVICES = [
    desc:"أين يوجد حساب بهذا الاسم عبر المنصات.", descEn:"Where an account with this name exists across platforms."},
   {id:"website", main:true, cat:"check", icon:"globe", color:"var(--accent)",
    ar:"فحص موقع", en:"Website check",
-   desc:"شهادة الأمان وعمر النطاق وبلاغات الاحتيال عن الموقع.", descEn:"HTTPS, domain age and phishing reports for a website."}
+   desc:"اتصال مشفر وعمر نطاق وبلاغات تصيّد، ودرجة تقديرية مفسّرة.", descEn:"HTTPS, domain age and phishing reports for a website."}
 ];
 var EXTRA_TOOLS = [
   {id:"pwbreach", cat:"check", icon:"key", color:"var(--bad)", render:renderPwBreach,
@@ -5671,20 +5726,20 @@ var EXTRA_TOOLS = [
    ar:"فحص QR من صورة", en:"QR image scanner",
    desc:"فك الرمز وفحص رابطه قبل فتحه", descEn:"Decode the code and check its link first"},
   {id:"scammsg", cat:"check", icon:"message-warning", color:"var(--bad)", render:renderScamMsg,
-   ar:"كاشف رسائل الاحتيال", en:"Scam message detector",
-   desc:"حلّل أي رسالة مشبوهة وروابطها", descEn:"Analyze a suspicious message and its links"},
+   ar:"تحليل رسائل الاحتيال", en:"Scam message detector",
+   desc:"علامات احتيال في نص الرسالة وروابطها، بتحليل محلي", descEn:"Analyze a suspicious message and its links"},
   {id:"store", cat:"check", icon:"store", color:"var(--accent)", render:renderStore,
    ar:"فحص متجر إلكتروني", en:"Online store check",
-   desc:"عمر المتجر وشهادته وبلاغات الاحتيال", descEn:"Store age, HTTPS and phishing reports"},
+   desc:"عمر النطاق واتصاله المشفر وبلاغات التصيّد ومنصته", descEn:"Store age, HTTPS and phishing reports"},
   {id:"disposable", cat:"tools", icon:"mail-warning", color:"var(--warn)", render:renderDisposable,
    ar:"فحص بريد مؤقت", en:"Disposable email check",
-   desc:"هل البريد حقيقي أم يُرمى بعد دقائق؟", descEn:"Is this email real or throwaway?"},
+   desc:"هل نطاقه من خدمات البريد المؤقت المعروفة؟", descEn:"Is this email real or throwaway?"},
   {id:"filehash", cat:"check", icon:"file-search", color:"var(--accent)", render:renderFileHash,
    ar:"فحص بصمة ملف", en:"File fingerprint check",
    desc:"بصمة SHA-256 والنوع الحقيقي قبل الفتح", descEn:"SHA-256 fingerprint and true file type"},
   {id:"imageedit", cat:"check", icon:"image", color:"var(--info)", render:renderImageEdit,
-   ar:"كاشف صور معدّلة", en:"Edited image detector",
-   desc:"مؤشرات تعديل من بيانات الصورة وضغطها", descEn:"Edit indicators from metadata and compression"},
+   ar:"مؤشرات تعديل صورة", en:"Edited image detector",
+   desc:"مؤشرات فنية من بيانات الصورة وضغطها، لا إثبات قاطع", descEn:"Edit indicators from metadata and compression"},
   {id:"photogps", cat:"protect", icon:"map-pin", color:"var(--bad)", render:renderPhotoGps,
    ar:"بيانات موقع مخفية بصورة", en:"Hidden photo location",
    desc:"اعرف ما تكشفه صورتك قبل نشرها", descEn:"See what your photo reveals before posting"},
@@ -5695,14 +5750,14 @@ var EXTRA_TOOLS = [
    ar:"تحقق سجل تجاري", en:"Commercial register check",
    desc:"صيغة الرقم وروابط التحقق الرسمي", descEn:"Number format and official verification links"},
   {id:"socialfake", cat:"check", icon:"user-search", color:"var(--warn)", render:renderSocialFake,
-   ar:"فحص حسابات تواصل وهمية", en:"Fake social account check",
-   desc:"علامات الحساب الوهمي والمنتحل", descEn:"Signs of fake or impersonating accounts"},
+   ar:"تقييم علامات حساب وهمي", en:"Fake social account check",
+   desc:"من الأرقام والعلامات التي تدخلها أنت من صفحة الحساب", descEn:"Signs of fake or impersonating accounts"},
   {id:"jobad", cat:"check", icon:"briefcase", color:"var(--warn)", render:renderJobAd,
-   ar:"فحص إعلان وظيفة واستثمار", en:"Job & investment ad check",
-   desc:"اكشف نصب الوظائف والأرباح الوهمية", descEn:"Spot job and investment scams"},
+   ar:"تحليل إعلان وظيفة واستثمار", en:"Job & investment ad check",
+   desc:"علامات نصب في نص الإعلان، بتحليل محلي", descEn:"Spot job and investment scams"},
   {id:"phone", cat:"check", icon:"phone", color:"var(--info)", render:renderPhone,
-   ar:"فحص رقم جوال مشبوه", en:"Suspicious phone check",
-   desc:"صيغة الرقم وشبكته وروابط البلاغ", descEn:"Number format, carrier and report links"},
+   ar:"فحص صيغة رقم جوال", en:"Suspicious phone check",
+   desc:"صيغة الرقم وشبكته الأصلية وروابط البحث والبلاغ", descEn:"Number format, carrier and report links"},
   {id:"unshorten", cat:"tools", icon:"unlink", color:"var(--warn)", render:renderUnshorten,
    ar:"فك روابط مختصرة", en:"Unshorten links",
    desc:"اكشف وجهة bit.ly وأمثاله وافحصها", descEn:"Reveal and check shortened link destinations"},
@@ -5713,23 +5768,23 @@ var EXTRA_TOOLS = [
    ar:"فحص اسم نطاق متاح", en:"Domain availability",
    desc:"توفر اسم موقعك في أهم الامتدادات", descEn:"Check your name across top extensions"},
   {id:"certalert", cat:"tools", icon:"calendar-clock", color:"var(--accent)", render:renderCertAlert,
-   ar:"تنبيه شهادة موقع", en:"Certificate expiry alert",
+   ar:"انتهاء شهادة ونطاق", en:"Certificate expiry alert",
    desc:"انتهاء HTTPS والنطاق مع تذكير تقويمي", descEn:"HTTPS and domain expiry with a reminder"},
   {id:"paylink", cat:"check", icon:"credit-card", color:"var(--bad)", render:renderPaymentLink,
    ar:"فحص رابط دفع", en:"Payment link check",
    desc:"قبل إدخال بيانات بطاقتك في أي رابط", descEn:"Before entering card details anywhere"},
   {id:"appprivacy", cat:"protect", icon:"app-window", color:"var(--info)", render:renderAppPrivacy,
-   ar:"درجة خصوصية تطبيق", en:"App privacy score",
-   desc:"قيّم أذونات أي تطبيق وخطورتها", descEn:"Rate any app's permissions and risk"},
+   ar:"تقييم أذونات تطبيق", en:"App privacy score",
+   desc:"من الأذونات التي تحددها أنت، مع روابط بطاقة الخصوصية", descEn:"Rate any app's permissions and risk"},
   {id:"pwgen", cat:"protect", icon:"shuffle", color:"var(--good)", render:renderPwGen,
    ar:"مولّد كلمات سر قوية", en:"Strong password generator",
-   desc:"كلمات وعبارات قوية مع مقياس قوة", descEn:"Strong passwords and passphrases with a meter"},
+   desc:"كلمات وعبارات قوية مع مقياس قوة تقديري", descEn:"Strong passwords and passphrases with a meter"},
   {id:"usernamegen", cat:"tools", icon:"at-sign", color:"var(--accent)", render:renderUsernameGen,
-   ar:"مولّد اسم مستخدم آمن", en:"Safe username generator",
+   ar:"مولّد اسم مستخدم", en:"Safe username generator",
    desc:"اقتراحات مع فحص توفرها في المنصات", descEn:"Suggestions checked across platforms"},
   {id:"qrgen", cat:"tools", icon:"qr-code", color:"var(--good)", render:renderQrGen,
-   ar:"مولّد QR آمن", en:"Safe QR generator",
-   desc:"يفحص رابطك قبل توليد الرمز", descEn:"Checks your link before generating"},
+   ar:"مولّد QR مع فحص الرابط", en:"Safe QR generator",
+   desc:"يفحص مؤشرات رابطك قبل توليد الرمز", descEn:"Checks your link before generating"},
   {id:"crackcalc", cat:"protect", icon:"timer", color:"var(--warn)", render:renderCrackCalc,
    ar:"حاسبة كسر كلمة سر", en:"Password crack-time calculator",
    desc:"كم يحتاج المخترق لتخمينها؟", descEn:"How long would cracking take?"},
@@ -5746,14 +5801,14 @@ var EXTRA_TOOLS = [
    ar:"اختبار قوة حساباتك", en:"Account strength quiz",
    desc:"ثمانية أسئلة ودرجة وخطة تحسين", descEn:"Eight questions, a score and a fix plan"},
   {id:"overall", cat:"protect", icon:"gauge", color:"var(--good)", render:renderOverall,
-   ar:"درجة أمان شاملة", en:"Overall security score",
-   desc:"درجة واحدة من فحوصاتك وخطة إصلاح", descEn:"One score from your checks plus a plan"},
+   ar:"درجتك من فحوصاتك", en:"Overall security score",
+   desc:"درجة تقديرية من فحوصات جلستك وخطة إصلاح", descEn:"One score from your checks plus a plan"},
   {id:"transfer", cat:"protect", icon:"banknote", color:"var(--warn)", render:renderTransferChecklist,
    ar:"قائمة تحقق قبل التحويل", en:"Before-you-transfer checklist",
    desc:"ثماني نقاط قبل أي تحويل مالي", descEn:"Eight checks before sending money"},
   {id:"latest", cat:"awareness", icon:"flame", color:"var(--bad)", render:renderLatestBreaches,
    ar:"أحدث التسريبات", en:"Latest data breaches",
-   desc:"أحدث الاختراقات العالمية المسجلة", descEn:"The newest recorded breaches worldwide"},
+   desc:"كل الاختراقات المسجلة في قاعدة XposedOrNot", descEn:"The newest recorded breaches worldwide"},
   {id:"deleteguide", cat:"awareness", icon:"trash", color:"var(--warn)", render:renderDeleteGuide,
    ar:"دليل حذف الحسابات", en:"Delete account guide",
    desc:"روابط وخطوات حذف حسابك من المنصات", descEn:"Official deletion links per platform"},
@@ -5773,11 +5828,11 @@ var EXTRA_TOOLS = [
    ar:"قاموس مصطلحات الاحتيال", en:"Scam terms glossary",
    desc:"المصطلحات بلغة بسيطة واضحة", descEn:"Security terms in plain language"},
   {id:"services", cat:"tools", icon:"activity", color:"var(--good)", render:renderServiceStatus,
-   ar:"حالة الخدمات", en:"Service status",
-   desc:"هل واتساب وأبشر والبنوك تصل من اتصالك؟", descEn:"Can your connection reach key services?"},
+   ar:"وصول الخدمات من اتصالك", en:"Service status",
+   desc:"قياس فعلي: هل تصل متصفحك إلى واتساب وأبشر والبنوك؟", descEn:"Can your connection reach key services?"},
   {id:"connection", cat:"tools", icon:"wifi", color:"var(--accent)", render:renderConnection,
-   ar:"فحص اتصالك وواي فاي", en:"Connection & Wi-Fi check",
-   desc:"نوع الاتصال وسرعته وعنوان IP", descEn:"Connection type, speed and public IP"},
+   ar:"فحص اتصالك", en:"Connection & Wi-Fi check",
+   desc:"زمن استجابة مقاس وعنوان IP ونوع اتصال تقديري", descEn:"Connection type, speed and public IP"},
   {id:"history", cat:"tools", icon:"history", color:"var(--info)", render:renderHistory,
    ar:"سجل فحوصاتي", en:"My check history",
    desc:"آخر فحوصاتك مقنّعة على جهازك فقط", descEn:"Your recent checks, masked, on-device only"},
@@ -5834,14 +5889,66 @@ function renderDirectory(filter){
 var lastFocused = null;
 var homeScrollY = 0;
 var openView = null; /* {id, main} */
+/* honest basis per service: where the result really comes from */
+var TOOL_BASIS = {
+  email:["مصدر خارجي حقيقي","يسأل قاعدة XposedOrNot من متصفحك. النتيجة بقدر ما في قاعدتها؛ تسريب غير مسجل فيها لن يظهر."],
+  username:["مصدر خارجي + يدوي","يفحص آلياً المنصات التي تسمح، والباقي روابط تحقق يدوي. لا نتيجة مخمّنة."],
+  website:["مصادر خارجية + درجة تقديرية","DNS وRDAP وOpenPhish وTranco من متصفحك، والدرجة تقدير مفسّر بالإشارات."],
+  pwbreach:["مصدر خارجي حقيقي","Have I Been Pwned بتجزئة محلية: لا تغادر جهازك إلا أول 5 رموز من البصمة."],
+  linkcheck:["تحليل محلي + مصادر خارجية","شكل الرابط يُحلَّل على جهازك، ونطاقه يُفحص بمصادر فحص الموقع."],
+  qrscan:["فك محلي + فحص خارجي","الرمز يُفك على جهازك، ورابطه إن وجد يُفحص بمصادر فحص الموقع."],
+  scammsg:["تحليل محلي تقديري","أنماط احتيال معروفة في النص وروابطه. مؤشرات، لا حكم قضائي."],
+  store:["مصادر خارجية + درجة تقديرية","إشارات تقنية حقيقية عن النطاق؛ توثيق «معروف» والسجل يتحقق منهما يدوياً بالروابط."],
+  disposable:["قائمة معروفة + DNS","نطاقات مؤقتة معروفة وسجلات استقبال وعمر النطاق. خدمة جديدة قد لا تكون في القائمة."],
+  filehash:["حساب محلي حقيقي","البصمة والنوع من داخل الملف على جهازك. ليس فحص فيروسات."],
+  imageedit:["مؤشرات محلية تقديرية","بيانات الصورة واتساق ضغطها. لا أداة تثبت التعديل أو التوليد يقيناً."],
+  photogps:["قراءة محلية حقيقية","بيانات EXIF في JPEG وعلامات PNG على جهازك. صيغ أخرى قد تخفي بيانات لا نقرأها."],
+  iban:["حساب محلي حقيقي","فحص MOD-97 العالمي وتعريف البنك السعودي من رمزه. لا يثبت وجود الحساب."],
+  cr:["صيغة محلية + روابط رسمية","نتحقق من صيغة الرقم فقط؛ حالة السجل من المركز السعودي للأعمال بالرابط."],
+  socialfake:["تقدير من مدخلاتك","لا واجهة مجانية لبيانات الحسابات؛ التقييم من الأرقام والعلامات التي تدخلها."],
+  jobad:["تحليل محلي تقديري","أنماط نصب معروفة في نص الإعلان. مؤشرات، لا إثبات."],
+  phone:["صيغة محلية + روابط","صيغة الرقم وشبكته الأصلية من بادئته. لا قاعدة عامة بأسماء أصحاب الأرقام أو بلاغاتهم."],
+  unshorten:["مصدر خارجي حقيقي","unshorten.me يكشف الوجهة، ثم تُفحص بمصادر فحص الموقع. الرابط نفسه يُرسل للخدمة."],
+  spoofed:["تحليل محلي / DNS حقيقي","الترويسات تُحلَّل على جهازك، وحماية النطاق من سجلات DNS الفعلية."],
+  domainavail:["مصدر خارجي حقيقي","سجلات RDAP وDNS لحظة الفحص. «متاح» قد يكون محجوزاً أو بسعر مميز عند المسجل."],
+  certalert:["مصادر خارجية حقيقية","سجلات شهادات CertSpotter العامة وسجل النطاق RDAP."],
+  paylink:["مصادر خارجية + درجة تقديرية","فحص نطاق رابط الدفع بمصادر فحص الموقع وشكل الرابط."],
+  appprivacy:["تقدير من مدخلاتك","لا قاعدة مجانية تقيّم كل تطبيق؛ الدرجة من الأذونات التي تحددها، والمرجع بطاقة المتجر."],
+  pwgen:["توليد محلي حقيقي","مولّد عشوائي آمن في متصفحك؛ لا تُرسل الكلمات ولا تُحفظ."],
+  usernamegen:["توليد محلي + فحص خارجي","اقتراحات محلية وتوفرها في منصات تسمح بالفحص الآلي."],
+  qrgen:["توليد محلي + فحص خارجي","الرمز يُولّد على جهازك، والرابط يُفحص قبلها بمصادر فحص الموقع."],
+  crackcalc:["حساب محلي تقديري","تقدير من طول كلمة السر وتنوعها وأنماطها، بسيناريوهات سرعة معلنة."],
+  duppw:["تحليل محلي حقيقي","المقارنة على جهازك فقط؛ لا تُحفظ أي كلمة ولا تُرسل."],
+  securityqa:["توليد محلي","إجابات خيالية عشوائية على جهازك؛ احفظها في مدير كلمات سرك."],
+  stripimage:["معالجة محلية حقيقية","إعادة إنتاج الصورة على جهازك بلا بيانات، مع التحقق من النتيجة."],
+  quiz:["تقدير من إجاباتك","درجة من عاداتك كما تجيب عنها، لا فحص لحساباتك نفسها."],
+  overall:["تقدير من جلستك","متوسط مرجح لدرجات فحوصاتك في هذه الجلسة فقط."],
+  transfer:["قائمة تحقق","نقاط تؤكدها أنت بنفسك قبل التحويل؛ لا فحص خارجي فيها."],
+  latest:["مصدر خارجي حقيقي","قائمة XposedOrNot كاملة لحظة فتح الأداة."],
+  deleteguide:["دليل روابط رسمية","روابط وخطوات من المنصات نفسها؛ الحذف يتم عندها لا عندنا."],
+  recovery:["دليل روابط رسمية","روابط الاسترداد الرسمية لكل منصة."],
+  awareness:["توعية","حيل احتيال معروفة في السعودية وعلاماتها."],
+  phishsim:["محاكاة تعليمية","رسائل مصنوعة للتدريب، لا روابط حقيقية فيها."],
+  reporting:["دليل جهات رسمية","أرقام وقنوات إبلاغ سعودية معتمدة."],
+  glossary:["قاموس","مصطلحات الاحتيال بلغة بسيطة."],
+  services:["قياس فعلي من اتصالك","يختبر وصول متصفحك لكل خدمة الآن؛ ليس بياناً رسمياً من الشركة."],
+  connection:["قياس فعلي + مصدر IP","زمن استجابة مقاس من متصفحك، وبيانات IP من ipwho.is. المتصفح لا يرى شبكة الواي فاي."],
+  history:["على جهازك فقط","سجل مقنّع في متصفحك؛ لا يصلنا ولا يغادر جهازك."],
+  install:["خطوات نظام جهازك","تثبيت اختصار على الشاشة الرئيسية بطرق المتصفح الرسمية."]
+};
 function toolHeadHtml(tool){
   var lang = window.__lang === "en" ? "en" : "ar";
+  var basis = TOOL_BASIS[tool.id];
   return '<button type="button" class="back-btn" id="tool-back">'
     + icon("arrow-right", 18)
     + '<span>' + (lang === "en" ? "Back to services" : "رجوع للخدمات") + '</span></button>'
     + '<div class="tool-view-title">' + disc(tool.icon, tool.color, 64, 31)
     + '<div><h2>' + esc(lang === "en" ? tool.en : tool.ar) + '</h2>'
-    + '<p>' + esc(lang === "en" ? tool.descEn : tool.desc) + '</p></div></div>';
+    + '<p>' + esc(lang === "en" ? tool.descEn : tool.desc) + '</p></div></div>'
+    + (basis && lang !== "en"
+      ? '<div class="basis-note">' + icon("info", 18)
+        + '<span><b>أساس النتيجة: ' + esc(basis[0]) + '.</b> ' + esc(basis[1]) + '</span></div>'
+      : "");
 }
 function showToolView(tool, isMain){
   var home = document.getElementById("home-view");
@@ -5934,18 +6041,18 @@ document.addEventListener("keydown", function(e){
 /* ================= theme + language + install chrome ================= */
 var CHROME = {
   ar:{brand:"تحقّق", how:"كيف يعمل؟", heroTitle:"تأكد من أمان حساباتك",
-    heroSub:'كل خدمات الأمان في مكان واحد، من مصادر حقيقية وبدون حساب.<br />اختر خدمة وابدأ.',
-    trust:["بدون تسجيل", "لا نخزن بياناتك", "أدواتك على جهازك"],
-    trustNote:"ما تكتبه يُستخدم للفحص فقط، ويُفحص من متصفحك مباشرة. افحص بياناتك أنت، أو من أذن لك.",
-    toolsTitle:"كل أدوات الأمان", toolsSub:"أدوات مجانية تعمل من متصفحك مباشرة. اختر أداة وابدأ، وبياناتك لا تُحفظ عندنا.",
+    heroSub:'كل خدمات الأمان في مكان واحد، وكل خدمة مكتوب مصدرها وحدّها بصراحة.<br />اختر خدمة وابدأ.',
+    trust:["بدون تسجيل", "لا خادم عندنا يحفظ بياناتك", "كل نتيجة بمصدرها"],
+    trustNote:"الفحص يبدأ من متصفحك: بعض الأدوات محلية بالكامل، وبعضها يسأل مصدراً خارجياً مذكوراً داخل الأداة نفسها. سجلّك المقنّع يبقى على جهازك فقط. افحص بياناتك أنت، أو من أذن لك.",
+    toolsTitle:"كل أدوات الأمان", toolsSub:"أدوات مجانية تبدأ من متصفحك. اختر أداة وابدأ، ومصدر كل أداة وحدّها مكتوب فوقها.",
     searchPh:"ابحث عن خدمة… مثل: آيبان، QR، متجر",
     howTitle:"كيف يعمل الفحص؟", limitsTitle:"حدود صريحة — ما لا يستطيع أي موقع معرفته",
     foot:"افحص بياناتك أنت فقط، أو بيانات من أذن لك · تحقّق",
     install:"تثبيت", langBtn:"EN"},
   en:{brand:"Tahaqaq", how:"How it works", heroTitle:"Make sure your accounts are safe",
-    heroSub:'All security services in one place, from real sources, no account.<br />Pick a service and start.',
-    trust:["No sign-up", "We store nothing", "Tools run on your device"],
-    trustNote:"What you type is used only for the check, run directly from your browser. Check your own data, or data you have permission for.",
+    heroSub:'All security services in one place, each with its source and limits stated plainly.<br />Pick a service and start.',
+    trust:["No sign-up", "No server of ours stores your data", "Every result shows its source"],
+    trustNote:"Checks start in your browser: some tools are fully local, others query an external source named inside the tool. Your masked history stays on your device. Check your own data, or data you have permission for.",
     toolsTitle:"All security tools", toolsSub:"Free tools that run directly in your browser. Pick a tool and start; your data is never stored by us.",
     searchPh:"Search services… e.g. IBAN, QR, store",
     howTitle:"How checking works", limitsTitle:"Honest limits — what no website can know",
